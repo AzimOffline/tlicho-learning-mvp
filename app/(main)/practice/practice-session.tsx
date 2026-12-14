@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 import { ArrowLeft, Check, Clock3, Dumbbell, RotateCcw } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAudio } from "react-use";
 import { toast } from "sonner";
 
@@ -12,24 +13,49 @@ import { rewardPracticeHearts, submitPracticeAnswer } from "@/actions/practice";
 import { ActivityPrompt } from "@/components/activity-prompt";
 import { Button } from "@/components/ui/button";
 import { MAX_HEARTS } from "@/constants";
+import type { LaneStats } from "@/lib/fast-lane";
+import {
+  FAST_LANE_AVAILABLE,
+  recordFastLaneBest,
+  useFastLaneSettings,
+} from "@/lib/fast-lane-store";
 import type { PracticeActivity } from "@/lib/practice-activities";
 import { cn } from "@/lib/utils";
+
+import {
+  FastLaneSession,
+  FastLaneSummary,
+  FastLaneToggle,
+  type FastLaneGrader,
+} from "./fast-lane";
 
 type PracticeSessionProps = {
   activities: PracticeActivity[];
   dueCount: number;
+  /** Keys the Fast Lane personal best. */
+  courseId: string;
 };
 
 export const PracticeSession = ({
   activities,
   dueCount,
+  courseId,
 }: PracticeSessionProps) => {
+  const router = useRouter();
+  const fastLaneSettings = useFastLaneSettings();
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string>();
   const [result, setResult] = useState<"correct" | "incorrect">();
-  const [correctAnswers, setCorrectAnswers] = useState(0);
+  // A ref, so a Fast Lane card that advances on a timer reads the latest count.
+  const correctAnswers = useRef(0);
   const [completionMessage, setCompletionMessage] = useState("");
+  // Fast Lane is chosen once, when the round starts, and only changes how an
+  // answer is picked: every answer is saved below exactly as normal Practice.
+  const [fastLane, setFastLane] = useState(false);
+  const [laneEnded, setLaneEnded] = useState(false);
+  const [laneStats, setLaneStats] = useState<LaneStats>();
+  const [newLaneBest, setNewLaneBest] = useState(false);
   const [pending, startTransition] = useTransition();
   const [correctAudio, , correctControls] = useAudio({ src: "/correct.wav" });
   const [incorrectAudio, , incorrectControls] = useAudio({
@@ -79,11 +105,15 @@ export const PracticeSession = ({
             {reviewsLeftToday === 1 ? "review is" : "reviews are"} ready.
             Correct answers earn hearts.
           </p>
+          {FAST_LANE_AVAILABLE && <FastLaneToggle />}
           <Button
             size="lg"
             className="mt-3 h-11 w-full sm:mt-6 sm:h-12"
             variant="primary"
-            onClick={() => setStarted(true)}
+            onClick={() => {
+              setFastLane(FAST_LANE_AVAILABLE && fastLaneSettings.enabled);
+              setStarted(true);
+            }}
           >
             <Dumbbell className="mr-2 h-5 w-5" /> Start practice
           </Button>
@@ -108,6 +138,13 @@ export const PracticeSession = ({
             {completionMessage ||
               "Your review schedule is updated. Correct answers earn heart recovery."}
           </p>
+          {fastLane && laneStats && (
+            <FastLaneSummary
+              stats={laneStats}
+              courseId={courseId}
+              newBest={newLaneBest}
+            />
+          )}
           <div className="flex gap-3">
             <Button variant="primaryOutline" asChild>
               <Link href="/progress">View progress</Link>
@@ -134,7 +171,7 @@ export const PracticeSession = ({
       submitPracticeAnswer(activity.itemId, correct)
         .then(() => {
           setResult(correct ? "correct" : "incorrect");
-          if (correct) setCorrectAnswers((current) => current + 1);
+          if (correct) correctAnswers.current += 1;
         })
         .catch(() => toast.error("Could not save this review. Try again."));
     });
@@ -143,7 +180,7 @@ export const PracticeSession = ({
   const onContinue = () => {
     if (index === activities.length - 1) {
       startTransition(() => {
-        rewardPracticeHearts(correctAnswers)
+        rewardPracticeHearts(correctAnswers.current)
           .then(({ heartsEarned, heartsRestored, nextHearts }) => {
             setCompletionMessage(
               heartsEarned === 0
@@ -154,13 +191,17 @@ export const PracticeSession = ({
                     } restored. You now have ${nextHearts}/${MAX_HEARTS}.`
                   : "Your hearts were already full, and your correct answers still earned XP."
             );
+            if (fastLane && laneStats)
+              setNewLaneBest(recordFastLaneBest(courseId, laneStats.score));
             setIndex((current) => current + 1);
             setSelectedId(undefined);
             setResult(undefined);
           })
-          .catch(() =>
-            toast.error("Could not apply the Practice reward. Try again.")
-          );
+          .catch(() => {
+            toast.error("Could not apply the Practice reward. Try again.");
+            // Finish on the normal card, whose Continue button retries.
+            setLaneEnded(true);
+          });
       });
       return;
     }
@@ -169,6 +210,58 @@ export const PracticeSession = ({
     setSelectedId(undefined);
     setResult(undefined);
   };
+
+  const gradeLane: FastLaneGrader = async (laneActivity, optionId) => {
+    const correct = !!laneActivity.options.find(
+      (option) => option.id === optionId
+    )?.correct;
+    // The same save as "Check answer": the gate resolves only once it succeeds.
+    await submitPracticeAnswer(laneActivity.itemId, correct);
+    return {
+      correct,
+      correctId: laneActivity.options.find((option) => option.correct)?.id,
+    };
+  };
+
+  if (fastLane && !laneEnded)
+    return (
+      <>
+        {correctAudio}
+        {incorrectAudio}
+        <FastLaneSession
+          activity={activity}
+          cardKey={`${activity.itemId}:${index}`}
+          index={index}
+          total={activities.length}
+          label="Steer into the right answer"
+          pitCorrect={result ? result === "correct" : undefined}
+          grade={gradeLane}
+          onGraded={(optionId, grade) => {
+            setSelectedId(optionId);
+            setResult(grade.correct ? "correct" : "incorrect");
+            if (grade.correct) correctAnswers.current += 1;
+          }}
+          onNext={onContinue}
+          onWipeout={() => {
+            setLaneEnded(true);
+            onContinue();
+          }}
+          onExit={() => router.push("/learn")}
+          onStats={setLaneStats}
+        >
+          <PracticeCard
+            activity={activity}
+            index={index}
+            selectedId={selectedId}
+            result={result}
+            pending={pending}
+            onSelect={setSelectedId}
+            onCheck={onCheck}
+            onContinue={onContinue}
+          />
+        </FastLaneSession>
+      </>
+    );
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#f7fbfe] px-4 py-4 sm:px-5 sm:py-8">
@@ -198,95 +291,129 @@ export const PracticeSession = ({
           />
         </div>
 
-        <section className="mt-3 rounded-3xl border-2 border-neutral-100 bg-white p-4 shadow-sm sm:mt-5 sm:p-6 lg:p-10">
-          <ActivityPrompt
-            key={`${activity.itemId}:${index}`}
-            fallbackText={activity.fallbackText}
-            fallbackLanguage={activity.fallbackLanguage}
-            eyebrow="Scheduled practice"
-            instruction={activity.instruction}
-            focusText={activity.focusText}
-            focusLanguage={activity.focusLanguage}
-            promptAudioSrc={activity.promptAudioSrc}
-            revealAudioAfterAnswer={activity.revealAudioAfterAnswer}
-            translationAfterAnswer={activity.translationAfterAnswer}
-            answered={!!result}
-            companion={activity.companion}
-          />
-
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3">
-            {activity.options.map((option, optionIndex) => {
-              const selected = option.id === selectedId;
-              return (
-                <button
-                  type="button"
-                  key={`${option.id}-${optionIndex}`}
-                  disabled={!!result || pending}
-                  onClick={() => setSelectedId(option.id)}
-                  aria-pressed={selected}
-                  className={cn(
-                    "flex min-h-16 items-center justify-between rounded-2xl border-2 border-b-4 p-3 text-left text-sm font-bold text-neutral-700 transition hover:bg-neutral-50 active:border-b-2 sm:min-h-20 sm:p-4 sm:text-base",
-                    selected && "border-sky-400 bg-sky-50 text-sky-700",
-                    result &&
-                      selected &&
-                      option.correct &&
-                      "border-emerald-500 bg-emerald-50 text-emerald-700",
-                    result &&
-                      selected &&
-                      !option.correct &&
-                      "border-rose-500 bg-rose-50 text-rose-700",
-                    result === "incorrect" &&
-                      option.correct &&
-                      "border-emerald-500 bg-emerald-50 text-emerald-700"
-                  )}
-                >
-                  <span
-                    lang={activity.answerLanguage === "Tłı̨chǫ" ? "dgr" : "en"}
-                  >
-                    {option.text}
-                  </span>
-                  <span className="ml-3 rounded-lg border-2 px-2 py-1 text-xs text-neutral-400">
-                    {optionIndex + 1}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {result && (
-          <div
-            className={cn(
-              "mt-3 flex items-center gap-3 rounded-2xl p-3 text-sm font-bold sm:mt-5 sm:p-4 sm:text-base",
-              result === "correct"
-                ? "bg-emerald-100 text-emerald-800"
-                : "bg-rose-100 text-rose-800"
-            )}
-          >
-            {result === "correct" ? (
-              <Check className="h-6 w-6" />
-            ) : (
-              <RotateCcw className="h-6 w-6" />
-            )}
-            {result === "correct"
-              ? "Correct — your next review is scheduled."
-              : `Not quite — the correct answer is “${
-                  activity.options.find((option) => option.correct)?.text ??
-                  "shown in green"
-                }”.`}
-          </div>
-        )}
-
-        <Button
-          size="lg"
-          className="mt-3 w-full sm:mt-5"
-          variant={result === "incorrect" ? "danger" : "primary"}
-          disabled={!selectedId || pending}
-          onClick={result ? onContinue : onCheck}
-        >
-          {pending ? "Saving…" : result ? "Continue" : "Check answer"}
-        </Button>
+        <PracticeCard
+          activity={activity}
+          index={index}
+          selectedId={selectedId}
+          result={result}
+          pending={pending}
+          onSelect={setSelectedId}
+          onCheck={onCheck}
+          onContinue={onContinue}
+        />
       </div>
     </div>
   );
 };
+
+type PracticeCardProps = {
+  activity: PracticeActivity;
+  index: number;
+  selectedId?: string;
+  result?: "correct" | "incorrect";
+  pending: boolean;
+  onSelect: (optionId: string) => void;
+  onCheck: () => void;
+  onContinue: () => void;
+};
+
+/** One Practice card: prompt, options, feedback and its Check/Continue button. */
+const PracticeCard = ({
+  activity,
+  index,
+  selectedId,
+  result,
+  pending,
+  onSelect,
+  onCheck,
+  onContinue,
+}: PracticeCardProps) => (
+  <>
+    <section className="mt-3 rounded-3xl border-2 border-neutral-100 bg-white p-4 shadow-sm sm:mt-5 sm:p-6 lg:p-10">
+      <ActivityPrompt
+        key={`${activity.itemId}:${index}`}
+        fallbackText={activity.fallbackText}
+        fallbackLanguage={activity.fallbackLanguage}
+        eyebrow="Scheduled practice"
+        instruction={activity.instruction}
+        focusText={activity.focusText}
+        focusLanguage={activity.focusLanguage}
+        promptAudioSrc={activity.promptAudioSrc}
+        revealAudioAfterAnswer={activity.revealAudioAfterAnswer}
+        translationAfterAnswer={activity.translationAfterAnswer}
+        answered={!!result}
+        companion={activity.companion}
+      />
+
+      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3">
+        {activity.options.map((option, optionIndex) => {
+          const selected = option.id === selectedId;
+          return (
+            <button
+              type="button"
+              key={`${option.id}-${optionIndex}`}
+              disabled={!!result || pending}
+              onClick={() => onSelect(option.id)}
+              aria-pressed={selected}
+              className={cn(
+                "flex min-h-16 items-center justify-between rounded-2xl border-2 border-b-4 p-3 text-left text-sm font-bold text-neutral-700 transition hover:bg-neutral-50 active:border-b-2 sm:min-h-20 sm:p-4 sm:text-base",
+                selected && "border-sky-400 bg-sky-50 text-sky-700",
+                result &&
+                  selected &&
+                  option.correct &&
+                  "border-emerald-500 bg-emerald-50 text-emerald-700",
+                result &&
+                  selected &&
+                  !option.correct &&
+                  "border-rose-500 bg-rose-50 text-rose-700",
+                result === "incorrect" &&
+                  option.correct &&
+                  "border-emerald-500 bg-emerald-50 text-emerald-700"
+              )}
+            >
+              <span lang={activity.answerLanguage === "Tłı̨chǫ" ? "dgr" : "en"}>
+                {option.text}
+              </span>
+              <span className="ml-3 rounded-lg border-2 px-2 py-1 text-xs text-neutral-400">
+                {optionIndex + 1}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+
+    {result && (
+      <div
+        className={cn(
+          "mt-3 flex items-center gap-3 rounded-2xl p-3 text-sm font-bold sm:mt-5 sm:p-4 sm:text-base",
+          result === "correct"
+            ? "bg-emerald-100 text-emerald-800"
+            : "bg-rose-100 text-rose-800"
+        )}
+      >
+        {result === "correct" ? (
+          <Check className="h-6 w-6" />
+        ) : (
+          <RotateCcw className="h-6 w-6" />
+        )}
+        {result === "correct"
+          ? "Correct — your next review is scheduled."
+          : `Not quite — the correct answer is “${
+              activity.options.find((option) => option.correct)?.text ??
+              "shown in green"
+            }”.`}
+      </div>
+    )}
+
+    <Button
+      size="lg"
+      className="mt-3 w-full sm:mt-5"
+      variant={result === "incorrect" ? "danger" : "primary"}
+      disabled={!selectedId || pending}
+      onClick={result ? onContinue : onCheck}
+    >
+      {pending ? "Saving…" : result ? "Continue" : "Check answer"}
+    </Button>
+  </>
+);
