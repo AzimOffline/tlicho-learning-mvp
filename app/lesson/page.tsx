@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { getLesson, getUserProgress, getUserSubscription } from "@/db/queries";
 import { shuffleChoices } from "@/lib/answer-choices";
+import { toLessonChallenges } from "@/lib/lesson-challenges";
 
 import { Quiz } from "./quiz";
 
@@ -31,10 +32,10 @@ const LessonPage = async () => {
   return (
     <Quiz
       initialLessonId={lesson.id}
-      initialLessonChallenges={lesson.challenges.map((challenge) => ({
-        ...challenge,
-        challengeOptions: shuffleChoices(challenge.challengeOptions),
-      }))}
+      initialLessonChallenges={toLessonChallenges(
+        lesson.challenges,
+        shuffleChoices
+      )}
       initialHearts={userProgress.hearts}
       initialPercentage={initialPercentage}
       userSubscription={userSubscription}

@@ -31,21 +31,20 @@ import {
 } from "../lib/trail-dash-store";
 import {
   buildPracticeActivity,
-  type PracticeActivity,
+  type PracticeQuestion,
 } from "../lib/practice-activities";
 
 const card = (
   options: number,
-  focusLanguage: PracticeActivity["focusLanguage"] = "Tłı̨chǫ"
+  focusLanguage: PracticeQuestion["focusLanguage"] = "Tłı̨chǫ"
 ) =>
   ({
     focusLanguage,
     options: Array.from({ length: options }, (_, index) => ({
       id: `o${index}`,
       text: `Option ${index}`,
-      correct: index === 0,
     })),
-  }) as Pick<PracticeActivity, "options" | "focusLanguage">;
+  }) as Pick<PracticeQuestion, "options" | "focusLanguage">;
 
 const gate = (lanes = 3, id = "card") => {
   const run = createRun();

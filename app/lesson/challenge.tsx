@@ -1,10 +1,11 @@
-import { challengeOptions, challenges } from "@/db/schema";
+import type { challenges } from "@/db/schema";
+import type { LessonOption } from "@/lib/lesson-challenges";
 import { cn } from "@/lib/utils";
 
 import { Card } from "./card";
 
 type ChallengeProps = {
-  options: (typeof challengeOptions.$inferSelect)[];
+  options: LessonOption[];
   onSelect: (id: number) => void;
   status: "correct" | "wrong" | "none";
   selectedOption?: number;

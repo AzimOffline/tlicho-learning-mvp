@@ -50,7 +50,7 @@ Pronunciation is always tap-to-play and missing/broken files degrade to an unava
 
 ## Practice
 
-Completing a Learn challenge makes that vocabulary item eligible for Practice. The self-contained scheduler lives in `lib/fsrs`; its short portability guide is in `lib/fsrs/README.md`. Practice uses multiple choice only and automatically maps incorrect answers to Again and correct answers to Good—there are no learner-facing grading buttons or typed answers. Set `PRACTICE_SESSION_SIZE` to 1–30 (default 10).
+Completing a Learn challenge makes that vocabulary item eligible for Practice. The self-contained scheduler lives in `lib/fsrs`; its short portability guide is in `lib/fsrs/README.md`. Practice uses multiple choice only and automatically maps incorrect answers to Again and correct answers to Good—there are no learner-facing grading buttons or typed answers. Set `PRACTICE_SESSION_SIZE` to 1–30 (default 10). Answers in Practice and Learn are checked on the server; the browser never receives an answer key (see `docs/answer-checking.md`).
 
 ## Android APK
 

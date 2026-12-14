@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { ArrowLeft, Check, Clock3, Dumbbell, RotateCcw } from "lucide-react";
 import Image from "next/image";
@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useAudio } from "react-use";
 import { toast } from "sonner";
 
-import { rewardPracticeHearts, submitPracticeAnswer } from "@/actions/practice";
+import { getPracticeSummary, submitPracticeAnswer } from "@/actions/practice";
 import { ActivityPrompt } from "@/components/activity-prompt";
 import { Button } from "@/components/ui/button";
 import { MAX_HEARTS } from "@/constants";
@@ -19,7 +19,10 @@ import {
   recordTrailDashBest,
   useTrailDashSettings,
 } from "@/lib/trail-dash-store";
-import type { PracticeActivity } from "@/lib/practice-activities";
+import type {
+  PracticeAnswerResult,
+  PracticeQuestion,
+} from "@/lib/practice-activities";
 import { cn } from "@/lib/utils";
 
 import {
@@ -30,7 +33,10 @@ import {
 } from "./trail-dash";
 
 type PracticeSessionProps = {
-  activities: PracticeActivity[];
+  /** Cards without their answers: the server checks every answer. */
+  activities: PracticeQuestion[];
+  /** Names this round so the server accepts its answers and reward. */
+  sessionToken: string;
   dueCount: number;
   /** Keys the Trail Dash personal best. */
   courseId: string;
@@ -38,6 +44,7 @@ type PracticeSessionProps = {
 
 export const PracticeSession = ({
   activities,
+  sessionToken,
   dueCount,
   courseId,
 }: PracticeSessionProps) => {
@@ -46,12 +53,11 @@ export const PracticeSession = ({
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string>();
-  const [result, setResult] = useState<"correct" | "incorrect">();
-  // A ref, so a Trail Dash card that advances on a timer reads the latest count.
-  const correctAnswers = useRef(0);
+  // The server's verdict on the current card.
+  const [answer, setAnswer] = useState<PracticeAnswerResult>();
   const [completionMessage, setCompletionMessage] = useState("");
   // Trail Dash is chosen once, when the round starts, and only changes how an
-  // answer is picked: every answer is saved below exactly as normal Practice.
+  // answer is picked: every answer is checked and saved by the same server action.
   const [trailDash, setTrailDash] = useState(false);
   const [laneEnded, setLaneEnded] = useState(false);
   const [laneStats, setLaneStats] = useState<LaneStats>();
@@ -158,29 +164,23 @@ export const PracticeSession = ({
     );
   }
 
-  const selectedOption = activity.options.find(
-    (option) => option.id === selectedId
-  );
-
   const onCheck = () => {
-    if (!selectedOption || result || pending) return;
-    const correct = selectedOption.correct;
-    void (correct ? correctControls : incorrectControls).play();
+    if (!selectedId || answer || pending) return;
 
     startTransition(() => {
-      submitPracticeAnswer(activity.itemId, correct)
-        .then(() => {
-          setResult(correct ? "correct" : "incorrect");
-          if (correct) correctAnswers.current += 1;
+      submitPracticeAnswer(sessionToken, activity.itemId, selectedId)
+        .then((verdict) => {
+          void (verdict.correct ? correctControls : incorrectControls).play();
+          setAnswer(verdict);
         })
-        .catch(() => toast.error("Could not save this review. Try again."));
+        .catch(() => toast.error("Could not check this answer. Try again."));
     });
   };
 
   const onContinue = () => {
     if (index === activities.length - 1) {
       startTransition(() => {
-        rewardPracticeHearts(correctAnswers.current)
+        getPracticeSummary(sessionToken)
           .then(({ heartsEarned, heartsRestored, nextHearts }) => {
             setCompletionMessage(
               heartsEarned === 0
@@ -195,10 +195,10 @@ export const PracticeSession = ({
               setNewLaneBest(recordTrailDashBest(courseId, laneStats.score));
             setIndex((current) => current + 1);
             setSelectedId(undefined);
-            setResult(undefined);
+            setAnswer(undefined);
           })
           .catch(() => {
-            toast.error("Could not apply the Practice reward. Try again.");
+            toast.error("Could not load your Practice reward. Try again.");
             // Finish on the normal card, whose Continue button retries.
             setLaneEnded(true);
           });
@@ -208,19 +208,19 @@ export const PracticeSession = ({
 
     setIndex((current) => current + 1);
     setSelectedId(undefined);
-    setResult(undefined);
+    setAnswer(undefined);
   };
 
+  // The same server check as "Check answer": the gate resolves only once the
+  // server has checked and saved the answer.
   const gradeLane: TrailDashGrader = async (laneActivity, optionId) => {
-    const correct = !!laneActivity.options.find(
-      (option) => option.id === optionId
-    )?.correct;
-    // The same save as "Check answer": the gate resolves only once it succeeds.
-    await submitPracticeAnswer(laneActivity.itemId, correct);
-    return {
-      correct,
-      correctId: laneActivity.options.find((option) => option.correct)?.id,
-    };
+    const verdict = await submitPracticeAnswer(
+      sessionToken,
+      laneActivity.itemId,
+      optionId
+    );
+    setAnswer(verdict);
+    return { correct: verdict.correct, correctId: verdict.correctOptionId };
   };
 
   if (trailDash && !laneEnded)
@@ -234,13 +234,10 @@ export const PracticeSession = ({
           index={index}
           total={activities.length}
           label="Steer into the right answer"
-          pitCorrect={result ? result === "correct" : undefined}
+          pitCorrect={answer?.correct}
+          revealedAudioSrc={answer?.revealAudioSrc}
           grade={gradeLane}
-          onGraded={(optionId, grade) => {
-            setSelectedId(optionId);
-            setResult(grade.correct ? "correct" : "incorrect");
-            if (grade.correct) correctAnswers.current += 1;
-          }}
+          onGraded={(optionId) => setSelectedId(optionId)}
           onNext={onContinue}
           onWipeout={() => {
             setLaneEnded(true);
@@ -253,7 +250,7 @@ export const PracticeSession = ({
             activity={activity}
             index={index}
             selectedId={selectedId}
-            result={result}
+            answer={answer}
             pending={pending}
             onSelect={setSelectedId}
             onCheck={onCheck}
@@ -295,7 +292,7 @@ export const PracticeSession = ({
           activity={activity}
           index={index}
           selectedId={selectedId}
-          result={result}
+          answer={answer}
           pending={pending}
           onSelect={setSelectedId}
           onCheck={onCheck}
@@ -307,10 +304,10 @@ export const PracticeSession = ({
 };
 
 type PracticeCardProps = {
-  activity: PracticeActivity;
+  activity: PracticeQuestion;
   index: number;
   selectedId?: string;
-  result?: "correct" | "incorrect";
+  answer?: PracticeAnswerResult;
   pending: boolean;
   onSelect: (optionId: string) => void;
   onCheck: () => void;
@@ -322,98 +319,114 @@ const PracticeCard = ({
   activity,
   index,
   selectedId,
-  result,
+  answer,
   pending,
   onSelect,
   onCheck,
   onContinue,
-}: PracticeCardProps) => (
-  <>
-    <section className="mt-3 rounded-3xl border-2 border-neutral-100 bg-white p-4 shadow-sm sm:mt-5 sm:p-6 lg:p-10">
-      <ActivityPrompt
-        key={`${activity.itemId}:${index}`}
-        fallbackText={activity.fallbackText}
-        fallbackLanguage={activity.fallbackLanguage}
-        eyebrow="Scheduled practice"
-        instruction={activity.instruction}
-        focusText={activity.focusText}
-        focusLanguage={activity.focusLanguage}
-        promptAudioSrc={activity.promptAudioSrc}
-        revealAudioAfterAnswer={activity.revealAudioAfterAnswer}
-        translationAfterAnswer={activity.translationAfterAnswer}
-        answered={!!result}
-        companion={activity.companion}
-      />
+}: PracticeCardProps) => {
+  const result = answer
+    ? answer.correct
+      ? "correct"
+      : "incorrect"
+    : undefined;
+  const isRight = (optionId: string) => optionId === answer?.correctOptionId;
+  return (
+    <>
+      <section className="mt-3 rounded-3xl border-2 border-neutral-100 bg-white p-4 shadow-sm sm:mt-5 sm:p-6 lg:p-10">
+        <ActivityPrompt
+          key={`${activity.itemId}:${index}`}
+          fallbackText={activity.fallbackText}
+          fallbackLanguage={activity.fallbackLanguage}
+          eyebrow="Scheduled practice"
+          instruction={activity.instruction}
+          focusText={activity.focusText}
+          focusLanguage={activity.focusLanguage}
+          promptAudioSrc={
+            activity.promptAudioSrc ?? answer?.revealAudioSrc ?? null
+          }
+          revealAudioAfterAnswer={activity.revealAudioAfterAnswer}
+          translationAfterAnswer={
+            activity.showTranslationAfterAnswer
+              ? (answer?.translation ?? null)
+              : null
+          }
+          answered={!!result}
+          companion={activity.companion}
+        />
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3">
-        {activity.options.map((option, optionIndex) => {
-          const selected = option.id === selectedId;
-          return (
-            <button
-              type="button"
-              key={`${option.id}-${optionIndex}`}
-              disabled={!!result || pending}
-              onClick={() => onSelect(option.id)}
-              aria-pressed={selected}
-              className={cn(
-                "flex min-h-16 items-center justify-between rounded-2xl border-2 border-b-4 p-3 text-left text-sm font-bold text-neutral-700 transition hover:bg-neutral-50 active:border-b-2 sm:min-h-20 sm:p-4 sm:text-base",
-                selected && "border-sky-400 bg-sky-50 text-sky-700",
-                result &&
-                  selected &&
-                  option.correct &&
-                  "border-emerald-500 bg-emerald-50 text-emerald-700",
-                result &&
-                  selected &&
-                  !option.correct &&
-                  "border-rose-500 bg-rose-50 text-rose-700",
-                result === "incorrect" &&
-                  option.correct &&
-                  "border-emerald-500 bg-emerald-50 text-emerald-700"
-              )}
-            >
-              <span lang={activity.answerLanguage === "Tłı̨chǫ" ? "dgr" : "en"}>
-                {option.text}
-              </span>
-              <span className="ml-3 rounded-lg border-2 px-2 py-1 text-xs text-neutral-400">
-                {optionIndex + 1}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3">
+          {activity.options.map((option, optionIndex) => {
+            const selected = option.id === selectedId;
+            return (
+              <button
+                type="button"
+                key={`${option.id}-${optionIndex}`}
+                disabled={!!result || pending}
+                onClick={() => onSelect(option.id)}
+                aria-pressed={selected}
+                className={cn(
+                  "flex min-h-16 items-center justify-between rounded-2xl border-2 border-b-4 p-3 text-left text-sm font-bold text-neutral-700 transition hover:bg-neutral-50 active:border-b-2 sm:min-h-20 sm:p-4 sm:text-base",
+                  selected && "border-sky-400 bg-sky-50 text-sky-700",
+                  result &&
+                    selected &&
+                    isRight(option.id) &&
+                    "border-emerald-500 bg-emerald-50 text-emerald-700",
+                  result &&
+                    selected &&
+                    !isRight(option.id) &&
+                    "border-rose-500 bg-rose-50 text-rose-700",
+                  result === "incorrect" &&
+                    isRight(option.id) &&
+                    "border-emerald-500 bg-emerald-50 text-emerald-700"
+                )}
+              >
+                <span
+                  lang={activity.answerLanguage === "Tłı̨chǫ" ? "dgr" : "en"}
+                >
+                  {option.text}
+                </span>
+                <span className="ml-3 rounded-lg border-2 px-2 py-1 text-xs text-neutral-400">
+                  {optionIndex + 1}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-    {result && (
-      <div
-        className={cn(
-          "mt-3 flex items-center gap-3 rounded-2xl p-3 text-sm font-bold sm:mt-5 sm:p-4 sm:text-base",
-          result === "correct"
-            ? "bg-emerald-100 text-emerald-800"
-            : "bg-rose-100 text-rose-800"
-        )}
+      {result && (
+        <div
+          className={cn(
+            "mt-3 flex items-center gap-3 rounded-2xl p-3 text-sm font-bold sm:mt-5 sm:p-4 sm:text-base",
+            result === "correct"
+              ? "bg-emerald-100 text-emerald-800"
+              : "bg-rose-100 text-rose-800"
+          )}
+        >
+          {result === "correct" ? (
+            <Check className="h-6 w-6" />
+          ) : (
+            <RotateCcw className="h-6 w-6" />
+          )}
+          {result === "correct"
+            ? "Correct — your next review is scheduled."
+            : `Not quite — the correct answer is “${
+                activity.options.find((option) => isRight(option.id))?.text ??
+                "shown in green"
+              }”.`}
+        </div>
+      )}
+
+      <Button
+        size="lg"
+        className="mt-3 w-full sm:mt-5"
+        variant={result === "incorrect" ? "danger" : "primary"}
+        disabled={!selectedId || pending}
+        onClick={result ? onContinue : onCheck}
       >
-        {result === "correct" ? (
-          <Check className="h-6 w-6" />
-        ) : (
-          <RotateCcw className="h-6 w-6" />
-        )}
-        {result === "correct"
-          ? "Correct — your next review is scheduled."
-          : `Not quite — the correct answer is “${
-              activity.options.find((option) => option.correct)?.text ??
-              "shown in green"
-            }”.`}
-      </div>
-    )}
-
-    <Button
-      size="lg"
-      className="mt-3 w-full sm:mt-5"
-      variant={result === "incorrect" ? "danger" : "primary"}
-      disabled={!selectedId || pending}
-      onClick={result ? onContinue : onCheck}
-    >
-      {pending ? "Saving…" : result ? "Continue" : "Check answer"}
-    </Button>
-  </>
-);
+        {pending ? "Saving…" : result ? "Continue" : "Check answer"}
+      </Button>
+    </>
+  );
+};

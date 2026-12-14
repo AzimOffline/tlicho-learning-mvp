@@ -97,3 +97,23 @@ export const getAdminEnvironment = (
 ) => ({
   adminIds: parseAdminIds(environment.CLERK_ADMIN_IDS),
 });
+
+/**
+ * The secret that signs answer tokens. ANSWER_SIGNING_SECRET is preferred; when
+ * it is unset, the Clerk secret key is used as the base, which every signed-in
+ * deployment already has. Callers derive a separate key from it, so the Clerk
+ * key itself is never used to sign anything.
+ */
+export const getAnswerSigningSecret = (
+  environment: RuntimeEnvironment = process.env
+) => {
+  const dedicated = environment.ANSWER_SIGNING_SECRET?.trim();
+  if (dedicated) {
+    if (dedicated.length < 32)
+      throw new Error(
+        "Environment variable ANSWER_SIGNING_SECRET must be at least 32 characters."
+      );
+    return dedicated;
+  }
+  return readRequired("CLERK_SECRET_KEY", environment);
+};

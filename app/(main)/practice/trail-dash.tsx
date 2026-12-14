@@ -47,7 +47,7 @@ import {
   updateTrailDashSettings,
   useTrailDashSettings,
 } from "@/lib/trail-dash-store";
-import type { PracticeActivity } from "@/lib/practice-activities";
+import type { PracticeQuestion } from "@/lib/practice-activities";
 import { cn } from "@/lib/utils";
 
 // The site's palette (Tailwind sky, teal, emerald, rose and amber).
@@ -78,11 +78,12 @@ const prefersReducedMotion = () =>
 export type TrailDashGrade = { correct: boolean; correctId?: string };
 
 /**
- * Grades and saves one option of a card. Practice checks the option and records
- * it with the same server action as a normal answer; previews pass their own.
+ * Grades and saves one option of a card. Practice sends the option to the
+ * server, which checks and records it with the same action as a normal answer;
+ * previews pass their own.
  */
 export type TrailDashGrader = (
-  activity: PracticeActivity,
+  activity: PracticeQuestion,
   optionId: string
 ) => Promise<TrailDashGrade>;
 
@@ -684,9 +685,10 @@ export const TrailDashSummary = ({
 type Verdict = { correct: boolean; correctId?: string };
 
 type CardProps = {
-  activity: PracticeActivity;
+  activity: PracticeQuestion;
   label: string;
   pitCorrect?: boolean;
+  revealedAudioSrc?: string | null;
   grade: TrailDashGrader;
   runRef: { current: LaneRun };
   sound: boolean;
@@ -972,10 +974,10 @@ function LaneCard(props: CardProps) {
               )}
             </div>
             {activity.focusText &&
-              activity.promptAudioSrc &&
+              (activity.promptAudioSrc ?? props.revealedAudioSrc) &&
               (!activity.revealAudioAfterAnswer || verdict) && (
                 <AudioButton
-                  src={activity.promptAudioSrc}
+                  src={activity.promptAudioSrc ?? props.revealedAudioSrc}
                   compact
                   className="shrink-0"
                 />
@@ -1132,6 +1134,7 @@ export function TrailDashSession({
   total,
   label,
   pitCorrect,
+  revealedAudioSrc,
   onGraded,
   onNext,
   onExit,
@@ -1140,13 +1143,15 @@ export function TrailDashSession({
   grade,
   children,
 }: {
-  activity: PracticeActivity;
+  activity: PracticeQuestion;
   cardKey: string;
   index: number;
   total: number;
   label: string;
   /** Set once a pit-stop card has been answered. */
   pitCorrect?: boolean;
+  /** The prompt's audio once the server reveals it after an answer. */
+  revealedAudioSrc?: string | null;
   onGraded: (optionId: string, grade: TrailDashGrade) => void;
   onNext: () => void;
   onExit: () => void;
@@ -1252,6 +1257,7 @@ export function TrailDashSession({
         activity={activity}
         label={label}
         pitCorrect={pitCorrect}
+        revealedAudioSrc={revealedAudioSrc}
         grade={grade}
         runRef={runRef}
         sound={settings.sound}

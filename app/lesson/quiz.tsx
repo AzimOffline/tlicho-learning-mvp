@@ -9,18 +9,13 @@ import Confetti from "react-confetti";
 import { useAudio, useWindowSize, useMount } from "react-use";
 import { toast } from "sonner";
 
-import { upsertChallengeProgress } from "@/actions/challenge-progress";
-import { reduceHearts } from "@/actions/user-progress";
+import { submitChallengeAnswer } from "@/actions/challenge-progress";
 import { MAX_HEARTS } from "@/constants";
-import {
-  challengeOptions,
-  challenges,
-  userSubscription,
-  vocabularyItems,
-} from "@/db/schema";
+import { userSubscription } from "@/db/schema";
 import { AudioButton } from "@/components/audio-button";
 import { Button } from "@/components/ui/button";
 import { getActivityCompanion } from "@/lib/activity-companions";
+import type { LessonChallenge } from "@/lib/lesson-challenges";
 import { useHeartsModal } from "@/store/use-hearts-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 
@@ -34,11 +29,8 @@ type QuizProps = {
   initialPercentage: number;
   initialHearts: number;
   initialLessonId: number;
-  initialLessonChallenges: (typeof challenges.$inferSelect & {
-    completed: boolean;
-    challengeOptions: (typeof challengeOptions.$inferSelect)[];
-    vocabularyItem: typeof vocabularyItems.$inferSelect | null;
-  })[];
+  /** Challenges without their answers: the server checks every answer. */
+  initialLessonChallenges: LessonChallenge[];
   userSubscription:
     | (typeof userSubscription.$inferSelect & {
         isActive: boolean;
@@ -125,19 +117,15 @@ export const Quiz = ({
       return;
     }
 
-    const correctOption = options.find((option) => option.correct);
+    startTransition(() => {
+      submitChallengeAnswer(challenge.id, selectedOption)
+        .then((response) => {
+          if (response.error === "hearts") {
+            openHeartsModal();
+            return;
+          }
 
-    if (!correctOption) return;
-
-    if (correctOption.id === selectedOption) {
-      startTransition(() => {
-        upsertChallengeProgress(challenge.id)
-          .then((response) => {
-            if (response?.error === "hearts") {
-              openHeartsModal();
-              return;
-            }
-
+          if (response.correct) {
             void correctControls.play();
             setStatus("correct");
             setPercentage((prev) => prev + 100 / challenges.length);
@@ -146,26 +134,16 @@ export const Quiz = ({
             if (initialPercentage === 100) {
               setHearts((prev) => Math.min(prev + 1, MAX_HEARTS));
             }
-          })
-          .catch(() => toast.error("Something went wrong. Please try again."));
-      });
-    } else {
-      startTransition(() => {
-        reduceHearts(challenge.id)
-          .then((response) => {
-            if (response?.error === "hearts") {
-              openHeartsModal();
-              return;
-            }
+            return;
+          }
 
-            void incorrectControls.play();
-            setStatus("wrong");
+          void incorrectControls.play();
+          setStatus("wrong");
 
-            if (!response?.error) setHearts((prev) => Math.max(prev - 1, 0));
-          })
-          .catch(() => toast.error("Something went wrong. Please try again."));
-      });
-    }
+          if (!response.error) setHearts((prev) => Math.max(prev - 1, 0));
+        })
+        .catch(() => toast.error("Something went wrong. Please try again."));
+    });
   };
 
   if (hearts === 0 && !userSubscription?.isActive) {

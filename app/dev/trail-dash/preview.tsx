@@ -10,23 +10,21 @@ import {
 } from "@/app/(main)/practice/trail-dash";
 import { Button } from "@/components/ui/button";
 import type { LaneStats } from "@/lib/trail-dash";
-import type { PracticeActivity } from "@/lib/practice-activities";
-
-const grade: TrailDashGrader = async (activity, optionId) => {
-  await new Promise((resolve) => setTimeout(resolve, 250));
-  const correct = !!activity.options.find((option) => option.id === optionId)
-    ?.correct;
-  return {
-    correct,
-    correctId: activity.options.find((option) => option.correct)?.id,
-  };
-};
+import type { PracticeQuestion } from "@/lib/practice-activities";
 
 export const TrailDashPreview = ({
   activities,
+  answerKey,
 }: {
-  activities: PracticeActivity[];
+  activities: PracticeQuestion[];
+  /** Card id to its right option id. Preview only. */
+  answerKey: Record<string, string>;
 }) => {
+  const grade: TrailDashGrader = async (activity, optionId) => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const correctId = answerKey[activity.itemId];
+    return { correct: optionId === correctId, correctId };
+  };
   const [round, setRound] = useState(0);
   const [index, setIndex] = useState(0);
   const [result, setResult] = useState<boolean>();
@@ -88,7 +86,7 @@ export const TrailDashPreview = ({
               variant={selectedId === option.id ? "sidebarOutline" : "default"}
               onClick={() => {
                 setSelectedId(option.id);
-                setResult(option.correct);
+                setResult(option.id === answerKey[activity.itemId]);
               }}
             >
               {option.text}

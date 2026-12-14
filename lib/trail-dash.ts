@@ -1,4 +1,4 @@
-import type { PracticeActivity } from "@/lib/practice-activities";
+import type { PracticeQuestion } from "@/lib/practice-activities";
 
 /**
  * Trail Dash: an optional lane-runner way to answer Practice cards, ported from
@@ -68,7 +68,7 @@ export type LaneStats = Pick<
  * can be answered is extra material, like NextHop's evidence, so it is a pit stop.
  */
 export const isGateCard = (
-  activity: Pick<PracticeActivity, "options" | "focusLanguage">
+  activity: Pick<PracticeQuestion, "options" | "focusLanguage">
 ) =>
   activity.options.length >= 2 &&
   activity.options.length <= 4 &&
@@ -76,7 +76,7 @@ export const isGateCard = (
 
 /** The characters a learner has to read before choosing a lane. */
 export const gateTextLength = (
-  activity: Pick<PracticeActivity, "instruction" | "focusText" | "options">
+  activity: Pick<PracticeQuestion, "instruction" | "focusText" | "options">
 ) =>
   activity.instruction.length +
   (activity.focusText?.length ?? 0) +
