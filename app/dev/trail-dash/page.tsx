@@ -4,15 +4,15 @@ import { seededRandom } from "@/lib/answer-choices";
 import { buildPracticeActivity } from "@/lib/practice-activities";
 import { vocabulary } from "@/lib/vocabulary";
 
-import { FastLanePreview } from "./preview";
+import { TrailDashPreview } from "./preview";
 
 export const metadata = { robots: { index: false, follow: false } };
 
 /**
- * A development-only Fast Lane round with real vocabulary and a local grader,
+ * A development-only Trail Dash round with real vocabulary and a local grader,
  * so the game can be tried without signing in. Nothing here is saved.
  */
-const FastLanePreviewPage = () => {
+const TrailDashPreviewPage = () => {
   if (process.env.NODE_ENV === "production") notFound();
 
   const words = vocabulary.slice(0, 40);
@@ -23,11 +23,11 @@ const FastLanePreviewPage = () => {
         word,
         words,
         sequence,
-        seededRandom(`fast-lane:${word.id}`)
+        seededRandom(`trail-dash:${word.id}`)
       )
     );
 
-  return <FastLanePreview activities={activities} />;
+  return <TrailDashPreview activities={activities} />;
 };
 
-export default FastLanePreviewPage;
+export default TrailDashPreviewPage;

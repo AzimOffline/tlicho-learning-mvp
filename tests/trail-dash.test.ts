@@ -22,13 +22,13 @@ import {
   startGate,
   steer,
   stepRun,
-} from "../lib/fast-lane";
+} from "../lib/trail-dash";
 import {
-  DEFAULT_FAST_LANE_SETTINGS,
-  FAST_LANE_AVAILABLE,
-  FAST_LANE_STORAGE_KEY,
-  parseFastLaneSettings,
-} from "../lib/fast-lane-store";
+  DEFAULT_TRAIL_DASH_SETTINGS,
+  TRAIL_DASH_AVAILABLE,
+  TRAIL_DASH_STORAGE_KEY,
+  parseTrailDashSettings,
+} from "../lib/trail-dash-store";
 import {
   buildPracticeActivity,
   type PracticeActivity,
@@ -195,13 +195,13 @@ test("lanes are lettered from A", () => {
 });
 
 test("stored settings fall back to off and drop bad scores", () => {
-  assert.deepEqual(parseFastLaneSettings(null), DEFAULT_FAST_LANE_SETTINGS);
+  assert.deepEqual(parseTrailDashSettings(null), DEFAULT_TRAIL_DASH_SETTINGS);
   assert.deepEqual(
-    parseFastLaneSettings("not json"),
-    DEFAULT_FAST_LANE_SETTINGS
+    parseTrailDashSettings("not json"),
+    DEFAULT_TRAIL_DASH_SETTINGS
   );
   assert.deepEqual(
-    parseFastLaneSettings(
+    parseTrailDashSettings(
       JSON.stringify({
         enabled: true,
         sound: false,
@@ -230,8 +230,8 @@ test("practice cards built from vocabulary are gates unless they are heard", () 
   }
 });
 
-test("Fast Lane is offered but starts off on a new device", () => {
-  assert.equal(FAST_LANE_AVAILABLE, true);
-  assert.equal(DEFAULT_FAST_LANE_SETTINGS.enabled, false);
-  assert.equal(FAST_LANE_STORAGE_KEY, "tlicho-fast-lane");
+test("Trail Dash is offered but starts off on a new device", () => {
+  assert.equal(TRAIL_DASH_AVAILABLE, true);
+  assert.equal(DEFAULT_TRAIL_DASH_SETTINGS.enabled, false);
+  assert.equal(TRAIL_DASH_STORAGE_KEY, "tlicho-trail-dash");
 });

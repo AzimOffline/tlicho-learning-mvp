@@ -1,5 +1,5 @@
 /**
- * Small feedback cues for Fast Lane, ported from NextHop (MIT). Sound and
+ * Small feedback cues for Trail Dash, ported from NextHop (MIT). Sound and
  * vibration are niceties, so every failure here is ignored.
  */
 
@@ -36,7 +36,7 @@ export const playTone = (
   }
 };
 
-/** The app's own answer sounds, so Fast Lane sounds like normal Practice. */
+/** The app's own answer sounds, so Trail Dash sounds like normal Practice. */
 export const playAnswerSound = (correct: boolean) => {
   if (typeof window === "undefined") return;
   try {

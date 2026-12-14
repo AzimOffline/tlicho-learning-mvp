@@ -1,30 +1,32 @@
 import { useSyncExternalStore } from "react";
 
-/** Fast Lane preferences and personal bests. They stay on this device. */
-export type FastLaneSettings = {
+/** Trail Dash preferences and personal bests. They stay on this device. */
+export type TrailDashSettings = {
   enabled: boolean;
   sound: boolean;
   bestByCourse: Record<string, number>;
 };
 
 /**
- * Whether Practice offers the Fast Lane toggle at all. Each learner's own
+ * Whether Practice offers the Trail Dash toggle at all. Each learner's own
  * setting still starts off. Set this to false to hide the toggle and never
  * start a run, whatever a device has saved.
  */
-export const FAST_LANE_AVAILABLE: boolean = true;
+export const TRAIL_DASH_AVAILABLE: boolean = true;
 
-export const FAST_LANE_STORAGE_KEY = "tlicho-fast-lane";
+export const TRAIL_DASH_STORAGE_KEY = "tlicho-trail-dash";
 
-export const DEFAULT_FAST_LANE_SETTINGS: FastLaneSettings = {
+export const DEFAULT_TRAIL_DASH_SETTINGS: TrailDashSettings = {
   enabled: false,
   sound: true,
   bestByCourse: {},
 };
 
-export const parseFastLaneSettings = (raw: string | null): FastLaneSettings => {
+export const parseTrailDashSettings = (
+  raw: string | null
+): TrailDashSettings => {
   try {
-    const value = JSON.parse(raw ?? "") as Partial<FastLaneSettings> | null;
+    const value = JSON.parse(raw ?? "") as Partial<TrailDashSettings> | null;
     if (!value || typeof value !== "object") throw new Error();
     const best =
       value.bestByCourse && typeof value.bestByCourse === "object"
@@ -40,32 +42,32 @@ export const parseFastLaneSettings = (raw: string | null): FastLaneSettings => {
       ),
     };
   } catch {
-    return { ...DEFAULT_FAST_LANE_SETTINGS, bestByCourse: {} };
+    return { ...DEFAULT_TRAIL_DASH_SETTINGS, bestByCourse: {} };
   }
 };
 
 // One shared copy so the toggle, the session and the summary agree.
-let settings: FastLaneSettings | null = null;
+let settings: TrailDashSettings | null = null;
 const listeners = new Set<() => void>();
 
 /** The settings as they are now, for code that reads them once. */
-export const readFastLaneSettings = (): FastLaneSettings => {
+export const readTrailDashSettings = (): TrailDashSettings => {
   if (settings) return settings;
   try {
-    settings = parseFastLaneSettings(
-      window.localStorage.getItem(FAST_LANE_STORAGE_KEY)
+    settings = parseTrailDashSettings(
+      window.localStorage.getItem(TRAIL_DASH_STORAGE_KEY)
     );
   } catch {
-    settings = { ...DEFAULT_FAST_LANE_SETTINGS, bestByCourse: {} };
+    settings = { ...DEFAULT_TRAIL_DASH_SETTINGS, bestByCourse: {} };
   }
   return settings;
 };
 
-export const updateFastLaneSettings = (patch: Partial<FastLaneSettings>) => {
-  settings = { ...readFastLaneSettings(), ...patch };
+export const updateTrailDashSettings = (patch: Partial<TrailDashSettings>) => {
+  settings = { ...readTrailDashSettings(), ...patch };
   try {
     window.localStorage.setItem(
-      FAST_LANE_STORAGE_KEY,
+      TRAIL_DASH_STORAGE_KEY,
       JSON.stringify(settings)
     );
   } catch {
@@ -75,10 +77,10 @@ export const updateFastLaneSettings = (patch: Partial<FastLaneSettings>) => {
 };
 
 /** Keeps the higher score. Returns true when this score is a new best. */
-export const recordFastLaneBest = (courseId: string, score: number) => {
-  const current = readFastLaneSettings();
+export const recordTrailDashBest = (courseId: string, score: number) => {
+  const current = readTrailDashSettings();
   if (score <= (current.bestByCourse[courseId] ?? 0)) return false;
-  updateFastLaneSettings({
+  updateTrailDashSettings({
     bestByCourse: { ...current.bestByCourse, [courseId]: score },
   });
   return true;
@@ -89,9 +91,9 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-export const useFastLaneSettings = () =>
+export const useTrailDashSettings = () =>
   useSyncExternalStore(
     subscribe,
-    readFastLaneSettings,
-    () => DEFAULT_FAST_LANE_SETTINGS
+    readTrailDashSettings,
+    () => DEFAULT_TRAIL_DASH_SETTINGS
   );

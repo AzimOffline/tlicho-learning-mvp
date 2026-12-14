@@ -13,26 +13,26 @@ import { rewardPracticeHearts, submitPracticeAnswer } from "@/actions/practice";
 import { ActivityPrompt } from "@/components/activity-prompt";
 import { Button } from "@/components/ui/button";
 import { MAX_HEARTS } from "@/constants";
-import type { LaneStats } from "@/lib/fast-lane";
+import type { LaneStats } from "@/lib/trail-dash";
 import {
-  FAST_LANE_AVAILABLE,
-  recordFastLaneBest,
-  useFastLaneSettings,
-} from "@/lib/fast-lane-store";
+  TRAIL_DASH_AVAILABLE,
+  recordTrailDashBest,
+  useTrailDashSettings,
+} from "@/lib/trail-dash-store";
 import type { PracticeActivity } from "@/lib/practice-activities";
 import { cn } from "@/lib/utils";
 
 import {
-  FastLaneSession,
-  FastLaneSummary,
-  FastLaneToggle,
-  type FastLaneGrader,
-} from "./fast-lane";
+  TrailDashSession,
+  TrailDashSummary,
+  TrailDashToggle,
+  type TrailDashGrader,
+} from "./trail-dash";
 
 type PracticeSessionProps = {
   activities: PracticeActivity[];
   dueCount: number;
-  /** Keys the Fast Lane personal best. */
+  /** Keys the Trail Dash personal best. */
   courseId: string;
 };
 
@@ -42,17 +42,17 @@ export const PracticeSession = ({
   courseId,
 }: PracticeSessionProps) => {
   const router = useRouter();
-  const fastLaneSettings = useFastLaneSettings();
+  const trailDashSettings = useTrailDashSettings();
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string>();
   const [result, setResult] = useState<"correct" | "incorrect">();
-  // A ref, so a Fast Lane card that advances on a timer reads the latest count.
+  // A ref, so a Trail Dash card that advances on a timer reads the latest count.
   const correctAnswers = useRef(0);
   const [completionMessage, setCompletionMessage] = useState("");
-  // Fast Lane is chosen once, when the round starts, and only changes how an
+  // Trail Dash is chosen once, when the round starts, and only changes how an
   // answer is picked: every answer is saved below exactly as normal Practice.
-  const [fastLane, setFastLane] = useState(false);
+  const [trailDash, setTrailDash] = useState(false);
   const [laneEnded, setLaneEnded] = useState(false);
   const [laneStats, setLaneStats] = useState<LaneStats>();
   const [newLaneBest, setNewLaneBest] = useState(false);
@@ -105,13 +105,13 @@ export const PracticeSession = ({
             {reviewsLeftToday === 1 ? "review is" : "reviews are"} ready.
             Correct answers earn hearts.
           </p>
-          {FAST_LANE_AVAILABLE && <FastLaneToggle />}
+          {TRAIL_DASH_AVAILABLE && <TrailDashToggle />}
           <Button
             size="lg"
             className="mt-3 h-11 w-full sm:mt-6 sm:h-12"
             variant="primary"
             onClick={() => {
-              setFastLane(FAST_LANE_AVAILABLE && fastLaneSettings.enabled);
+              setTrailDash(TRAIL_DASH_AVAILABLE && trailDashSettings.enabled);
               setStarted(true);
             }}
           >
@@ -138,8 +138,8 @@ export const PracticeSession = ({
             {completionMessage ||
               "Your review schedule is updated. Correct answers earn heart recovery."}
           </p>
-          {fastLane && laneStats && (
-            <FastLaneSummary
+          {trailDash && laneStats && (
+            <TrailDashSummary
               stats={laneStats}
               courseId={courseId}
               newBest={newLaneBest}
@@ -191,8 +191,8 @@ export const PracticeSession = ({
                     } restored. You now have ${nextHearts}/${MAX_HEARTS}.`
                   : "Your hearts were already full, and your correct answers still earned XP."
             );
-            if (fastLane && laneStats)
-              setNewLaneBest(recordFastLaneBest(courseId, laneStats.score));
+            if (trailDash && laneStats)
+              setNewLaneBest(recordTrailDashBest(courseId, laneStats.score));
             setIndex((current) => current + 1);
             setSelectedId(undefined);
             setResult(undefined);
@@ -211,7 +211,7 @@ export const PracticeSession = ({
     setResult(undefined);
   };
 
-  const gradeLane: FastLaneGrader = async (laneActivity, optionId) => {
+  const gradeLane: TrailDashGrader = async (laneActivity, optionId) => {
     const correct = !!laneActivity.options.find(
       (option) => option.id === optionId
     )?.correct;
@@ -223,12 +223,12 @@ export const PracticeSession = ({
     };
   };
 
-  if (fastLane && !laneEnded)
+  if (trailDash && !laneEnded)
     return (
       <>
         {correctAudio}
         {incorrectAudio}
-        <FastLaneSession
+        <TrailDashSession
           activity={activity}
           cardKey={`${activity.itemId}:${index}`}
           index={index}
@@ -259,7 +259,7 @@ export const PracticeSession = ({
             onCheck={onCheck}
             onContinue={onContinue}
           />
-        </FastLaneSession>
+        </TrailDashSession>
       </>
     );
 

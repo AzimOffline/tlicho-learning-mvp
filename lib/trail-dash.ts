@@ -1,8 +1,8 @@
 import type { PracticeActivity } from "@/lib/practice-activities";
 
 /**
- * Fast Lane: an optional lane-runner way to answer Practice cards, ported from
- * NextHop (MIT) with its rules unchanged. This module is the game's rules only.
+ * Trail Dash: an optional lane-runner way to answer Practice cards, ported from
+ * NextHop's Fast Lane (MIT) with its rules unchanged. This module is the game's rules only.
  * It never decides which option is right; the session grades the lane the
  * learner committed to, saves it like a normal Practice answer, and feeds the
  * result back in with resolveGate. Functions mutate the run they are given

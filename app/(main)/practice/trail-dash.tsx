@@ -41,12 +41,12 @@ import {
   stepRun,
   type LaneRun,
   type LaneStats,
-} from "@/lib/fast-lane";
-import { playAnswerSound, playHaptic, playTone } from "@/lib/fast-lane-sounds";
+} from "@/lib/trail-dash";
+import { playAnswerSound, playHaptic, playTone } from "@/lib/trail-dash-sounds";
 import {
-  updateFastLaneSettings,
-  useFastLaneSettings,
-} from "@/lib/fast-lane-store";
+  updateTrailDashSettings,
+  useTrailDashSettings,
+} from "@/lib/trail-dash-store";
 import type { PracticeActivity } from "@/lib/practice-activities";
 import { cn } from "@/lib/utils";
 
@@ -75,16 +75,16 @@ const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** What the grader learned about the committed option once it is saved. */
-export type FastLaneGrade = { correct: boolean; correctId?: string };
+export type TrailDashGrade = { correct: boolean; correctId?: string };
 
 /**
  * Grades and saves one option of a card. Practice checks the option and records
  * it with the same server action as a normal answer; previews pass their own.
  */
-export type FastLaneGrader = (
+export type TrailDashGrader = (
   activity: PracticeActivity,
   optionId: string
-) => Promise<FastLaneGrade>;
+) => Promise<TrailDashGrade>;
 
 type Scene = {
   run: LaneRun;
@@ -583,14 +583,14 @@ function drawScene(
 }
 
 /** The switch on the Practice start card. Off unless the learner turns it on. */
-export const FastLaneToggle = () => {
-  const settings = useFastLaneSettings();
+export const TrailDashToggle = () => {
+  const settings = useTrailDashSettings();
   return (
     <div className="mx-auto mt-4 flex w-full max-w-md items-center justify-between gap-4 rounded-2xl border-2 border-sky-100 bg-sky-50 p-3 text-left sm:mt-5 sm:p-4">
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-sm font-extrabold text-neutral-800">
           <Zap className="h-4 w-4 text-amber-500" />
-          Play as Fast Lane
+          Play as Trail Dash
         </p>
         <p className="mt-1 text-xs font-medium leading-5 text-neutral-600">
           {settings.enabled
@@ -602,8 +602,8 @@ export const FastLaneToggle = () => {
         type="button"
         role="switch"
         aria-checked={settings.enabled}
-        aria-label="Play as Fast Lane"
-        onClick={() => updateFastLaneSettings({ enabled: !settings.enabled })}
+        aria-label="Play as Trail Dash"
+        onClick={() => updateTrailDashSettings({ enabled: !settings.enabled })}
         className="flex min-h-12 w-14 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
       >
         <span
@@ -626,7 +626,7 @@ export const FastLaneToggle = () => {
 };
 
 /** The run's result, shown on the Practice complete screen. */
-export const FastLaneSummary = ({
+export const TrailDashSummary = ({
   stats,
   courseId,
   newBest,
@@ -636,7 +636,7 @@ export const FastLaneSummary = ({
   courseId?: string;
   newBest: boolean;
 }) => {
-  const settings = useFastLaneSettings();
+  const settings = useTrailDashSettings();
   const best = courseId ? settings.bestByCourse[courseId] : undefined;
   return (
     <div className="relative w-full overflow-hidden rounded-2xl bg-gradient-to-br from-sky-700 via-sky-600 to-teal-500 p-4 text-left text-white">
@@ -648,10 +648,10 @@ export const FastLaneSummary = ({
         )}
       >
         {stats.shields === 0
-          ? "Fast Lane: wiped out"
+          ? "Trail Dash: wiped out"
           : stats.gates > 0 && stats.cleared === stats.gates
-            ? "Fast Lane: perfect run"
-            : "Fast Lane: run complete"}
+            ? "Trail Dash: perfect run"
+            : "Trail Dash: run complete"}
       </p>
       <p className="mt-1 text-4xl font-black tabular-nums">{stats.score}</p>
       <div className="relative mt-3 grid grid-cols-3 gap-2 text-xs font-bold text-sky-50">
@@ -687,11 +687,11 @@ type CardProps = {
   activity: PracticeActivity;
   label: string;
   pitCorrect?: boolean;
-  grade: FastLaneGrader;
+  grade: TrailDashGrader;
   runRef: { current: LaneRun };
   sound: boolean;
   sync: () => void;
-  onGraded: (optionId: string, grade: FastLaneGrade) => void;
+  onGraded: (optionId: string, grade: TrailDashGrade) => void;
   onNext: () => void;
   onWipeout: () => void;
   onExit: () => void;
@@ -714,7 +714,7 @@ function LaneCard(props: CardProps) {
   const latest = useRef(props);
   const pitRecorded = useRef(false);
   const graded = useRef<{
-    grade?: FastLaneGrade;
+    grade?: TrailDashGrade;
     failure?: string;
     optionId: string;
   }>(null);
@@ -1125,7 +1125,7 @@ function LaneCard(props: CardProps) {
  * A Practice round played as a sled run. The round, its cards and saving their
  * answers belong to the caller; this draws them and keeps the run's score.
  */
-export function FastLaneSession({
+export function TrailDashSession({
   activity,
   cardKey,
   index,
@@ -1147,16 +1147,16 @@ export function FastLaneSession({
   label: string;
   /** Set once a pit-stop card has been answered. */
   pitCorrect?: boolean;
-  onGraded: (optionId: string, grade: FastLaneGrade) => void;
+  onGraded: (optionId: string, grade: TrailDashGrade) => void;
   onNext: () => void;
   onExit: () => void;
   onWipeout: () => void;
   onStats: (stats: LaneStats) => void;
-  grade: FastLaneGrader;
+  grade: TrailDashGrader;
   /** The card as normal Practice shows it, for cards that cannot be gates. */
   children: ReactNode;
 }) {
-  const settings = useFastLaneSettings();
+  const settings = useTrailDashSettings();
   const runRef = useRef<LaneRun>(createRun());
   const [hud, setHud] = useState(() => ({
     ...laneStats(createRun()),
@@ -1230,7 +1230,7 @@ export function FastLaneSession({
           <button
             type="button"
             aria-label={settings.sound ? "Turn sound off" : "Turn sound on"}
-            onClick={() => updateFastLaneSettings({ sound: !settings.sound })}
+            onClick={() => updateTrailDashSettings({ sound: !settings.sound })}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-neutral-500 hover:bg-sky-50 hover:text-sky-700"
           >
             {settings.sound ? (

@@ -3,16 +3,16 @@
 import { useState } from "react";
 
 import {
-  FastLaneSession,
-  FastLaneSummary,
-  FastLaneToggle,
-  type FastLaneGrader,
-} from "@/app/(main)/practice/fast-lane";
+  TrailDashSession,
+  TrailDashSummary,
+  TrailDashToggle,
+  type TrailDashGrader,
+} from "@/app/(main)/practice/trail-dash";
 import { Button } from "@/components/ui/button";
-import type { LaneStats } from "@/lib/fast-lane";
+import type { LaneStats } from "@/lib/trail-dash";
 import type { PracticeActivity } from "@/lib/practice-activities";
 
-const grade: FastLaneGrader = async (activity, optionId) => {
+const grade: TrailDashGrader = async (activity, optionId) => {
   await new Promise((resolve) => setTimeout(resolve, 250));
   const correct = !!activity.options.find((option) => option.id === optionId)
     ?.correct;
@@ -22,7 +22,7 @@ const grade: FastLaneGrader = async (activity, optionId) => {
   };
 };
 
-export const FastLanePreview = ({
+export const TrailDashPreview = ({
   activities,
 }: {
   activities: PracticeActivity[];
@@ -43,10 +43,10 @@ export const FastLanePreview = ({
     return (
       <main className="mx-auto flex min-h-full max-w-xl flex-col items-center gap-4 bg-[#f7fbfe] p-6 text-center">
         <h1 className="text-2xl font-extrabold text-neutral-800">
-          Fast Lane preview complete
+          Trail Dash preview complete
         </h1>
-        {stats && <FastLaneSummary stats={stats} newBest={false} />}
-        <FastLaneToggle />
+        {stats && <TrailDashSummary stats={stats} newBest={false} />}
+        <TrailDashToggle />
         <Button
           variant="primary"
           onClick={() => {
@@ -61,7 +61,7 @@ export const FastLanePreview = ({
     );
 
   return (
-    <FastLaneSession
+    <TrailDashSession
       key={round}
       activity={activity}
       cardKey={`${round}:${index}`}
@@ -101,6 +101,6 @@ export const FastLanePreview = ({
           </Button>
         )}
       </div>
-    </FastLaneSession>
+    </TrailDashSession>
   );
 };
