@@ -26,19 +26,16 @@ The rules are ported unchanged from NextHop's Fast Lane game (MIT, same author):
 - Longer cards approach more slowly; a streak tightens the pace.
 
 Only `isGateCard` and `gateTextLength` differ, because they read this app's
-`PracticeActivity` instead of NextHop's card type.
+`PracticeQuestion` instead of NextHop's card type.
 
-## Progress is saved exactly as before
+## Answers are checked by the server
 
-Trail Dash changes only how an answer is chosen. A locked lane is checked
-against the option's `correct` flag and saved with the same
-`submitPracticeAnswer(itemId, correct)` call as **Check answer**. The gate
-resolves only after that save succeeds; if it fails, the learner can retry or
-exit. The end of the round calls `rewardPracticeHearts` as usual, so FSRS
-scheduling, points, streaks and hearts are unchanged.
-
-Unlike NextHop, this app grades in the browser: Practice options already
-arrive with their `correct` flag. Trail Dash does not change that.
+Trail Dash changes only how an answer is chosen. When the lane locks, the
+chosen option id is sent to the same `submitPracticeAnswer` server action as
+**Check answer**, which decides whether it is right and saves it. The gate
+resolves only once the server answers; if that fails, the learner can retry or
+exit. FSRS scheduling, points, streaks and hearts work exactly as in normal
+Practice. See [answer checking](answer-checking.md).
 
 Score, shields, multiplier and personal bests are cosmetic. The setting, the
 sound switch and the best score per course stay on the device in

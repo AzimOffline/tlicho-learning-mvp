@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 
 import { seededRandom } from "@/lib/answer-choices";
-import { buildPracticeActivity } from "@/lib/practice-activities";
+import {
+  buildPracticeActivity,
+  type PracticeQuestion,
+} from "@/lib/practice-activities";
 import { vocabulary } from "@/lib/vocabulary";
 
 import { TrailDashPreview } from "./preview";
@@ -10,7 +13,8 @@ export const metadata = { robots: { index: false, follow: false } };
 
 /**
  * A development-only Trail Dash round with real vocabulary and a local grader,
- * so the game can be tried without signing in. Nothing here is saved.
+ * so the game can be tried without signing in. Nothing here is saved, and the
+ * answer key goes to the browser, which real Practice never does.
  */
 const TrailDashPreviewPage = () => {
   if (process.env.NODE_ENV === "production") notFound();
@@ -27,7 +31,22 @@ const TrailDashPreviewPage = () => {
       )
     );
 
-  return <TrailDashPreview activities={activities} />;
+  const questions: PracticeQuestion[] = activities.map(
+    ({ options, translationAfterAnswer, ...card }) => ({
+      ...card,
+      showTranslationAfterAnswer: translationAfterAnswer !== null,
+      options: options.map(({ id, text }) => ({ id, text })),
+    })
+  );
+
+  return (
+    <TrailDashPreview
+      activities={questions}
+      answerKey={Object.fromEntries(
+        activities.map((activity) => [activity.itemId, activity.itemId])
+      )}
+    />
+  );
 };
 
 export default TrailDashPreviewPage;

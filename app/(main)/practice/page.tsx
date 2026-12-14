@@ -6,8 +6,10 @@ import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import db from "@/db/drizzle";
 import { getUserProgress } from "@/db/queries";
+import { getAnswerSigningSecret } from "@/lib/env";
 import { getDueFsrsCards, getFsrsCardsForUser } from "@/lib/fsrs-drizzle";
 import { buildPracticeActivity } from "@/lib/practice-activities";
+import { startPracticeRound } from "@/lib/practice-answers";
 
 import { PracticeSession } from "./practice-session";
 import { HeartRecoveryButton } from "./heart-recovery-button";
@@ -71,10 +73,20 @@ const PracticePage = async () => {
     );
   }
 
+  // The browser gets the cards without their answers, plus a signed token
+  // naming this round, so the server can check each answer and the reward.
+  const { questions, sessionToken } = await startPracticeRound(
+    getAnswerSigningSecret(),
+    userId,
+    progress.hearts,
+    activities
+  );
+
   return (
     <div className="px-6 pb-28 lg:pb-10">
       <PracticeSession
-        activities={activities}
+        activities={questions}
+        sessionToken={sessionToken}
         dueCount={dueCards.length}
         courseId={String(progress.activeCourseId)}
       />

@@ -72,3 +72,49 @@ describe("legacy Stripe webhook boundary", () => {
     );
   });
 });
+
+describe("answer checking boundary", () => {
+  const exportsOf = (path: string) =>
+    [...readProjectFile(path).matchAll(/^export const (\w+)/gm)].map(
+      (match) => match[1]
+    );
+
+  it("exposes no server action that trusts the browser's verdict", () => {
+    assert.deepEqual(exportsOf("actions/challenge-progress.ts"), [
+      "submitChallengeAnswer",
+    ]);
+    assert.ok(!exportsOf("actions/user-progress.ts").includes("reduceHearts"));
+    assert.deepEqual(exportsOf("actions/practice.ts").sort(), [
+      "getPracticeSummary",
+      "restoreHearts",
+      "submitPracticeAnswer",
+    ]);
+  });
+
+  it("strips answers before Practice and lesson cards are sent", () => {
+    assert.match(
+      readProjectFile("app/(main)/practice/page.tsx"),
+      /startPracticeRound\(/
+    );
+    for (const path of [
+      "app/lesson/page.tsx",
+      "app/lesson/[lessonId]/page.tsx",
+    ])
+      assert.match(readProjectFile(path), /toLessonChallenges\(/);
+  });
+
+  it("keeps the answer key and signing code out of the browser", () => {
+    for (const path of [
+      "app/(main)/practice/practice-session.tsx",
+      "app/(main)/practice/trail-dash.tsx",
+      "app/lesson/quiz.tsx",
+      "app/lesson/challenge.tsx",
+      "app/lesson/card.tsx",
+    ]) {
+      const source = readProjectFile(path);
+      // Options arrive without a flag; only the server's verdict has one.
+      assert.doesNotMatch(source, /\boptions?\.correct\b/, path);
+      assert.doesNotMatch(source, /answer-signing|practice-answers/, path);
+    }
+  });
+});

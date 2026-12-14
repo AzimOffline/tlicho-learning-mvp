@@ -32,6 +32,32 @@ export type PracticeActivity = {
   options: PracticeOption[];
 };
 
+/** An option as the browser sees it: an opaque id and its text, no answer flag. */
+export type PracticeChoice = { id: string; text: string };
+
+/**
+ * A Practice card as it is sent to the browser. The server keeps the answer:
+ * option ids are signed tokens, and anything shown only after answering (the
+ * revealed audio, the English meaning) comes back with the server's verdict.
+ */
+export type PracticeQuestion = Omit<
+  PracticeActivity,
+  "options" | "translationAfterAnswer"
+> & {
+  options: PracticeChoice[];
+  showTranslationAfterAnswer: boolean;
+};
+
+/** The server's verdict on one Practice answer. */
+export type PracticeAnswerResult = {
+  correct: boolean;
+  correctOptionId: string;
+  /** The prompt's audio, for cards that reveal it after answering. */
+  revealAudioSrc: string | null;
+  /** The English meaning, for cards that show it after answering. */
+  translation: string | null;
+};
+
 const selectChoices = (
   item: VocabularyItem,
   allItems: VocabularyItem[],
