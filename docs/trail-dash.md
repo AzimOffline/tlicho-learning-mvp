@@ -37,6 +37,13 @@ resolves only once the server answers; if that fails, the learner can retry or
 exit. FSRS scheduling, points, streaks and hearts work exactly as in normal
 Practice. See [answer checking](answer-checking.md).
 
+### In the local demo
+
+The browser-only demo (`/demo`) has the same toggle on its Practice tab. There is
+no server there, so a gate is graded and saved in the browser, exactly like the
+demo's **Check answer**: the same FSRS review, XP, streak and heart reward. The
+demo's personal best is kept under the course key `demo`.
+
 Score, shields, multiplier and personal bests are cosmetic. The setting, the
 sound switch and the best score per course stay on the device in
 `localStorage` (`tlicho-trail-dash`). Because Trail Dash shows every choice at
@@ -49,7 +56,8 @@ once, it practises recognition.
   `false` to hide the toggle for everyone.
 - Sounds and vibration: `lib/trail-dash-sounds.ts`.
 - The session, toggle and summary: `app/(main)/practice/trail-dash.tsx`, wired
-  into `app/(main)/practice/practice-session.tsx`.
+  into `app/(main)/practice/practice-session.tsx` and the demo's Practice tab in
+  `app/demo/demo-app.tsx`.
 - Development preview with real vocabulary and nothing saved:
   `/dev/trail-dash` (404 in production builds).
 

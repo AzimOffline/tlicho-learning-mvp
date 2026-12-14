@@ -30,10 +30,17 @@ import { ContinueLearning } from "@/components/continue-learning";
 import { CollapsibleUnit } from "@/components/collapsible-unit";
 import { WordLibrary } from "@/components/word-library";
 import { AboutSupportCard } from "@/components/about-support-card";
+import {
+  TrailDashSession,
+  TrailDashSummary,
+  TrailDashToggle,
+  type TrailDashGrader,
+} from "@/app/(main)/practice/trail-dash";
 import { seededRandom } from "@/lib/answer-choices";
 import {
   buildPracticeActivity,
   type PracticeActivity,
+  type PracticeQuestion,
 } from "@/lib/practice-activities";
 import { ActivityPrompt } from "@/components/activity-prompt";
 import { Button } from "@/components/ui/button";
@@ -50,6 +57,12 @@ import {
 import { applyPracticeReviewPolicy } from "@/lib/practice-review-policy";
 import { applyPracticeHeartReward } from "@/lib/practice-rewards";
 import { getStreakUpdate } from "@/lib/streak";
+import { type LaneStats } from "@/lib/trail-dash";
+import {
+  TRAIL_DASH_AVAILABLE,
+  recordTrailDashBest,
+  useTrailDashSettings,
+} from "@/lib/trail-dash-store";
 import {
   buildBalancedLessonGroups,
   classifyTlichoUnit,
@@ -90,6 +103,21 @@ type Unit = {
   companionSrc: string;
   lessons: Lesson[];
 };
+
+/** The demo's card in the shape Trail Dash draws: no answer flags. */
+const toLaneQuestion = ({
+  options,
+  translationAfterAnswer,
+  ...card
+}: PracticeActivity): PracticeQuestion => ({
+  ...card,
+  promptAudioSrc: card.revealAudioAfterAnswer ? null : card.promptAudioSrc,
+  showTranslationAfterAnswer: translationAfterAnswer !== null,
+  options: options.map(({ id, text }) => ({ id, text })),
+});
+
+/** Keys the demo's Trail Dash personal best. */
+const DEMO_TRAIL_DASH_COURSE = "demo";
 
 const serializeCard = (card: FsrsCard): StoredCard => ({
   ...card,
@@ -475,6 +503,16 @@ export const DemoApp = ({
   const [practiceQueue, setPracticeQueue] = useState<PracticeQueueItem[]>([]);
   const [practiceStarted, setPracticeStarted] = useState(false);
   const [practiceCorrectAnswers, setPracticeCorrectAnswers] = useState(0);
+  const trailDashSettings = useTrailDashSettings();
+  // Chosen once, when the round starts; it only changes how answers are picked.
+  const [trailDash, setTrailDash] = useState(false);
+  const [laneEnded, setLaneEnded] = useState(false);
+  const [practiceTotal, setPracticeTotal] = useState(0);
+  const [laneStats, setLaneStats] = useState<LaneStats>();
+  const [lastLaneRun, setLastLaneRun] = useState<{
+    stats: LaneStats;
+    newBest: boolean;
+  }>();
   const [reward, setReward] = useState<{
     title: string;
     detail: string;
@@ -586,6 +624,11 @@ export const DemoApp = ({
       }))
     );
     setPracticeCorrectAnswers(0);
+    setTrailDash(TRAIL_DASH_AVAILABLE && trailDashSettings.enabled);
+    setLaneEnded(false);
+    setPracticeTotal(sessionCards.length);
+    setLaneStats(undefined);
+    setLastLaneRun(undefined);
     setPracticeStarted(true);
   };
 
@@ -750,24 +793,40 @@ export const DemoApp = ({
     ? deserializeCard(state.cards[practiceItemId])
     : undefined;
   const practiceItem = courseVocabulary.find(({ id }) => id === practiceItemId);
-  const practiceActivity =
-    practiceCard && practiceItem && practiceQueueItem
-      ? buildPracticeActivity(
-          practiceItem,
-          courseVocabulary,
-          practiceQueueItem.sequence,
-          seededRandom(
-            `${practiceSeed}:${practiceItem.id}:${practiceQueueItem.sequence}`
+  const hasPracticeCard = !!practiceCard;
+  // Memoized so the card keeps its identity between renders: Trail Dash starts
+  // a new gate whenever it is handed a different card.
+  const practiceActivity = useMemo(
+    () =>
+      hasPracticeCard && practiceItem && practiceQueueItem
+        ? buildPracticeActivity(
+            practiceItem,
+            courseVocabulary,
+            practiceQueueItem.sequence,
+            seededRandom(
+              `${practiceSeed}:${practiceItem.id}:${practiceQueueItem.sequence}`
+            )
           )
-        )
-      : undefined;
+        : undefined,
+    [
+      hasPracticeCard,
+      practiceItem,
+      practiceQueueItem,
+      courseVocabulary,
+      practiceSeed,
+    ]
+  );
+  const laneQuestion = useMemo(
+    () => (practiceActivity ? toLaneQuestion(practiceActivity) : undefined),
+    [practiceActivity]
+  );
 
-  const checkPracticeAnswer = () => {
-    if (!practiceActivity || !practiceCard || !selectedId || result) return;
-    const correct = practiceActivity.options.find(
-      ({ id }) => id === selectedId
-    )?.correct;
-    void (correct ? correctControls : incorrectControls).play();
+  // Grades and saves one answer; shared by "Check answer" and Trail Dash gates.
+  const answerPractice = (optionId: string) => {
+    if (!practiceActivity || !practiceCard || result) return;
+    const correct = !!practiceActivity.options.find(({ id }) => id === optionId)
+      ?.correct;
+    setSelectedId(optionId);
     const reviewedAt = new Date();
     const outcome = correct ? "correct" : "incorrect";
     const review = applyPracticeReviewPolicy(
@@ -788,6 +847,22 @@ export const DemoApp = ({
         [practiceCard.itemId]: serializeCard(review.card),
       },
     }));
+    return correct;
+  };
+
+  const checkPracticeAnswer = () => {
+    if (!selectedId) return;
+    const correct = answerPractice(selectedId);
+    if (correct === undefined) return;
+    void (correct ? correctControls : incorrectControls).play();
+  };
+
+  const gradeLane: TrailDashGrader = async (_question, optionId) => {
+    const correct = answerPractice(optionId) ?? false;
+    return {
+      correct,
+      correctId: practiceActivity?.options.find((option) => option.correct)?.id,
+    };
   };
 
   const continuePractice = () => {
@@ -808,12 +883,84 @@ export const DemoApp = ({
               } · ${reward.nextHearts}/${MAX_HEARTS} hearts`
             : "Hearts full · correct answers still earned XP"
       );
+      if (trailDash && laneStats)
+        setLastLaneRun({
+          stats: laneStats,
+          newBest: recordTrailDashBest(DEMO_TRAIL_DASH_COURSE, laneStats.score),
+        });
       setPracticeStarted(false);
     }
     setPracticeQueue((current) => current.slice(1));
     setSelectedId(undefined);
     setResult(undefined);
   };
+
+  const practiceCardBody =
+    practiceActivity && practiceCard ? (
+      <>
+        <div className="mt-3 rounded-3xl border-2 bg-white p-4 shadow-sm sm:mt-5 sm:p-6 lg:p-10">
+          <ActivityPrompt
+            key={`practice:${practiceActivity.itemId}:${practiceQueueItem?.sequence}`}
+            fallbackText={practiceActivity.fallbackText}
+            fallbackLanguage={practiceActivity.fallbackLanguage}
+            eyebrow="Scheduled practice"
+            instruction={practiceActivity.instruction}
+            focusText={practiceActivity.focusText}
+            focusLanguage={practiceActivity.focusLanguage}
+            promptAudioSrc={practiceActivity.promptAudioSrc}
+            revealAudioAfterAnswer={practiceActivity.revealAudioAfterAnswer}
+            translationAfterAnswer={practiceActivity.translationAfterAnswer}
+            answered={!!result}
+            companion={practiceActivity.companion}
+          />
+          <AnswerGrid
+            activity={practiceActivity}
+            selectedId={selectedId}
+            result={result}
+            revealCorrectOnIncorrect
+            onSelect={setSelectedId}
+          />
+        </div>
+        {result && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={cn(
+              "mt-3 flex items-center gap-3 rounded-2xl p-3 text-sm font-bold sm:mt-5 sm:p-4 sm:text-base",
+              result === "correct"
+                ? "animate-answer-pop bg-emerald-100 text-emerald-800"
+                : "animate-answer-shake bg-rose-100 text-rose-800"
+            )}
+          >
+            {result === "correct" ? (
+              <Check className="animate-score-pop" />
+            ) : (
+              <RotateCcw />
+            )}
+            <span>
+              {result === "correct"
+                ? "Correct — the next review is scheduled."
+                : `Not quite — the correct answer is “${
+                    practiceActivity.options.find((option) => option.correct)
+                      ?.text ?? "shown in green"
+                  }”.`}
+            </span>
+            {result === "correct" && (
+              <span className="animate-xp-float ml-auto text-sm">+10 XP</span>
+            )}
+          </div>
+        )}
+        <Button
+          size="lg"
+          className="mt-3 w-full sm:mt-5"
+          variant={result === "incorrect" ? "danger" : "primary"}
+          disabled={!selectedId}
+          onClick={result ? continuePractice : checkPracticeAnswer}
+        >
+          {result ? "Continue" : "Check answer"}
+        </Button>
+      </>
+    ) : null;
 
   if (!ready) {
     return (
@@ -1185,6 +1332,31 @@ export const DemoApp = ({
               ))}
             </div>
           </section>
+        ) : tab === "practice" &&
+          practiceActivity &&
+          practiceCard &&
+          trailDash &&
+          !laneEnded ? (
+          <TrailDashSession
+            activity={laneQuestion ?? toLaneQuestion(practiceActivity)}
+            cardKey={`${practiceActivity.itemId}:${practiceQueueItem?.sequence}`}
+            index={practiceTotal - practiceQueue.length}
+            total={practiceTotal}
+            label="Steer into the right answer"
+            pitCorrect={result ? result === "correct" : undefined}
+            revealedAudioSrc={result ? practiceActivity.promptAudioSrc : null}
+            grade={gradeLane}
+            onGraded={(optionId) => setSelectedId(optionId)}
+            onNext={continuePractice}
+            onWipeout={() => {
+              setLaneEnded(true);
+              continuePractice();
+            }}
+            onExit={() => openTab("learn")}
+            onStats={setLaneStats}
+          >
+            {practiceCardBody}
+          </TrailDashSession>
         ) : tab === "practice" && practiceActivity && practiceCard ? (
           <section className="mx-auto max-w-2xl">
             <div className="flex items-center justify-between gap-3 text-sm font-bold text-neutral-500">
@@ -1200,70 +1372,7 @@ export const DemoApp = ({
                 {state.hearts === 0 ? "Heart recovery" : "Review"}
               </span>
             </div>
-            <div className="mt-3 rounded-3xl border-2 bg-white p-4 shadow-sm sm:mt-5 sm:p-6 lg:p-10">
-              <ActivityPrompt
-                key={`practice:${practiceActivity.itemId}:${practiceQueueItem?.sequence}`}
-                fallbackText={practiceActivity.fallbackText}
-                fallbackLanguage={practiceActivity.fallbackLanguage}
-                eyebrow="Scheduled practice"
-                instruction={practiceActivity.instruction}
-                focusText={practiceActivity.focusText}
-                focusLanguage={practiceActivity.focusLanguage}
-                promptAudioSrc={practiceActivity.promptAudioSrc}
-                revealAudioAfterAnswer={practiceActivity.revealAudioAfterAnswer}
-                translationAfterAnswer={practiceActivity.translationAfterAnswer}
-                answered={!!result}
-                companion={practiceActivity.companion}
-              />
-              <AnswerGrid
-                activity={practiceActivity}
-                selectedId={selectedId}
-                result={result}
-                revealCorrectOnIncorrect
-                onSelect={setSelectedId}
-              />
-            </div>
-            {result && (
-              <div
-                role="status"
-                aria-live="polite"
-                className={cn(
-                  "mt-3 flex items-center gap-3 rounded-2xl p-3 text-sm font-bold sm:mt-5 sm:p-4 sm:text-base",
-                  result === "correct"
-                    ? "animate-answer-pop bg-emerald-100 text-emerald-800"
-                    : "animate-answer-shake bg-rose-100 text-rose-800"
-                )}
-              >
-                {result === "correct" ? (
-                  <Check className="animate-score-pop" />
-                ) : (
-                  <RotateCcw />
-                )}
-                <span>
-                  {result === "correct"
-                    ? "Correct — the next review is scheduled."
-                    : `Not quite — the correct answer is “${
-                        practiceActivity.options.find(
-                          (option) => option.correct
-                        )?.text ?? "shown in green"
-                      }”.`}
-                </span>
-                {result === "correct" && (
-                  <span className="animate-xp-float ml-auto text-sm">
-                    +10 XP
-                  </span>
-                )}
-              </div>
-            )}
-            <Button
-              size="lg"
-              className="mt-3 w-full sm:mt-5"
-              variant={result === "incorrect" ? "danger" : "primary"}
-              disabled={!selectedId}
-              onClick={result ? continuePractice : checkPracticeAnswer}
-            >
-              {result ? "Continue" : "Check answer"}
-            </Button>
+            {practiceCardBody}
           </section>
         ) : tab === "practice" ? (
           <section className="mx-auto max-w-2xl overflow-hidden rounded-[2rem] border-2 border-sky-100 bg-white shadow-[0_24px_60px_-38px_rgba(3,105,161,0.9)]">
@@ -1307,6 +1416,18 @@ export const DemoApp = ({
                     ? "You’re caught up for today. Finish another Learn lesson and new reviews can appear here right away."
                     : "Complete a Learn lesson and its words will appear here for focused review."}
               </p>
+              {lastLaneRun && (
+                <div className="mx-auto mt-4 max-w-md">
+                  <TrailDashSummary
+                    stats={lastLaneRun.stats}
+                    courseId={DEMO_TRAIL_DASH_COURSE}
+                    newBest={lastLaneRun.newBest}
+                  />
+                </div>
+              )}
+              {reviewsLeftToday > 0 && TRAIL_DASH_AVAILABLE && (
+                <TrailDashToggle />
+              )}
               {reviewsLeftToday > 0 ? (
                 <Button
                   size="lg"
