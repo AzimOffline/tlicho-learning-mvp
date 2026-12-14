@@ -73,7 +73,11 @@ const PracticePage = async () => {
 
   return (
     <div className="px-6 pb-28 lg:pb-10">
-      <PracticeSession activities={activities} dueCount={dueCards.length} />
+      <PracticeSession
+        activities={activities}
+        dueCount={dueCards.length}
+        courseId={String(progress.activeCourseId)}
+      />
     </div>
   );
 };
