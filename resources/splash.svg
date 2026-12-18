@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2732 2732">
+  <!-- Square launch image; iOS scales it with aspect-fill, so keep the
+       artwork inside the central ~1000px safe zone. -->
+  <defs>
+    <radialGradient id="glow1" cx="0.75" cy="0.2" r="0.7">
+      <stop offset="0" stop-color="#2dd4bf" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.15" cy="0.9" r="0.7">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#041d36"/>
+      <stop offset="0.5" stop-color="#062a4d"/>
+      <stop offset="1" stop-color="#0b4f86"/>
+    </linearGradient>
+    <clipPath id="iconMask">
+      <rect x="1086" y="1086" width="560" height="560" rx="126"/>
+    </clipPath>
+  </defs>
+  <rect width="2732" height="2732" fill="url(#bg)"/>
+  <rect width="2732" height="2732" fill="url(#glow1)"/>
+  <rect width="2732" height="2732" fill="url(#glow2)"/>
+  <g clip-path="url(#iconMask)">
+    <image href="ICON_DATA_URI" x="1086" y="1086" width="560" height="560"/>
+  </g>
+</svg>

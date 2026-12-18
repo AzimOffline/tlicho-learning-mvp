@@ -10,6 +10,7 @@ test("public pages expose distinct metadata, crawlable words, and structured dat
     ["/", "Learn Tlicho"],
     ["/words", "Tlicho Dictionary"],
     ["/about", "About & Support"],
+    ["/privacy", "Privacy Policy"],
   ]) {
     await page.goto(`http://localhost:3107${path}`);
     await expect(page).toHaveTitle(new RegExp(title));
@@ -38,7 +39,7 @@ test("public pages expose distinct metadata, crawlable words, and structured dat
   await context.close();
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
-  expect((await sitemap.text()).match(/<loc>/g)).toHaveLength(3);
+  expect((await sitemap.text()).match(/<loc>/g)).toHaveLength(4);
   expect(await sitemap.text()).toContain("https://learntlicho.ca/words");
   expect(await (await request.get("/robots.txt")).text()).toContain(
     "Sitemap: https://learntlicho.ca/sitemap.xml"

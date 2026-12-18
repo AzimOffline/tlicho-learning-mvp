@@ -28,32 +28,36 @@ export const WordLibrary = ({
   const words = filterWords(vocabulary, query, category);
   return (
     <section aria-labelledby="words-title">
-      <h1 id="words-title" className="text-3xl font-extrabold text-sky-950">
+      <p className="eyebrow text-sky-600">Word library</p>
+      <h1
+        id="words-title"
+        className="mt-1 text-3xl font-extrabold text-ink sm:text-4xl"
+      >
         {title}
       </h1>
-      <p className="mt-2 text-slate-600">
+      <p className="mt-2 max-w-2xl text-ink-soft">
         Browse the learning collection, hear pronunciation, and explore
         examples. This is a word library, not a complete dictionary.
       </p>
       <div
-        className={`sticky z-10 my-4 grid gap-3 border-b border-sky-100 bg-[#f7fbfe]/95 py-3 backdrop-blur-xl sm:grid-cols-2 ${stickyOffset}`}
+        className={`glass sticky z-10 -mx-2 my-4 grid gap-3 rounded-3xl border p-3 shadow-card sm:grid-cols-2 ${stickyOffset}`}
       >
-        <label className="font-semibold text-slate-700">
+        <label className="text-sm font-semibold text-ink-soft">
           Search Tłı̨chǫ or English
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Word or meaning"
-            className="mt-2 min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3 focus-visible:outline-sky-600"
+            className="mt-1.5 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-base text-ink shadow-sm transition focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-100"
           />
         </label>
-        <label className="font-semibold text-slate-700">
+        <label className="text-sm font-semibold text-ink-soft">
           Category
           <select
             value={category}
             onChange={(event) => setCategory(event.target.value)}
-            className="mt-2 min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3 focus-visible:outline-sky-600"
+            className="mt-1.5 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-base text-ink shadow-sm transition focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-100"
           >
             <option value="">All categories</option>
             {categories.map((value) => (
@@ -64,31 +68,31 @@ export const WordLibrary = ({
           </select>
         </label>
       </div>
-      <p role="status" className="mb-4 text-sm text-slate-600">
+      <p role="status" className="mb-3 px-1 text-sm font-medium text-ink-muted">
         {words.length} of {vocabulary.length} words
       </p>
       {!words.length && (
-        <p className="rounded-xl bg-sky-50 p-5">
+        <p className="surface p-5 text-ink-soft">
           No matching words. Try a shorter search or choose all categories.
         </p>
       )}
-      <ul className="divide-y divide-sky-100 overflow-hidden rounded-2xl border border-sky-100 bg-white">
+      <ul className="surface divide-y divide-slate-100 overflow-hidden">
         {words.map((word) => (
           <li
             id={"word-" + word.id}
             key={word.id}
-            className="flex items-start gap-3 px-4 py-3"
+            className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-sky-50/40 sm:px-5"
           >
             <details className="group min-w-0 flex-1">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 flex-1">
                   <h2
                     lang="dgr"
-                    className="break-words text-lg font-extrabold text-sky-950"
+                    className="break-words text-lg font-extrabold text-ink"
                   >
                     {word.tlicho}
                   </h2>
-                  <span className="mt-0.5 block text-sm text-slate-700">
+                  <span className="mt-0.5 block text-sm text-ink-soft">
                     {word.english}
                   </span>
                 </span>
@@ -105,7 +109,7 @@ export const WordLibrary = ({
                     .join(" · ")}
                 </p>
                 {word.exampleTlicho ? (
-                  <div className="mt-3 rounded-xl bg-sky-50 p-3">
+                  <div className="mt-3 rounded-2xl bg-gradient-to-br from-sky-50 to-teal-50 p-3 ring-1 ring-sky-100">
                     <p lang="dgr">{word.exampleTlicho}</p>
                     {word.exampleEnglish && (
                       <p className="mt-1 text-sm text-slate-600">

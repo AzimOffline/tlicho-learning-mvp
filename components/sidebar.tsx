@@ -24,7 +24,7 @@ export const Sidebar = ({ className }: SidebarProps) => {
   return (
     <div
       className={cn(
-        "left-0 top-0 flex h-full flex-col border-r border-sky-100 bg-white/90 px-4 backdrop-blur-xl lg:fixed lg:w-[256px]",
+        "glass left-0 top-0 flex h-full flex-col border-r px-4 lg:fixed lg:w-[256px]",
         className
       )}
     >
@@ -32,7 +32,7 @@ export const Sidebar = ({ className }: SidebarProps) => {
         <div className="flex items-center gap-x-3 pb-7 pl-4 pt-8">
           <Image src="/tlicho-mark.svg" alt="" height={40} width={40} />
 
-          <h1 className="text-xl font-black tracking-tight text-sky-900">
+          <h1 className="font-display text-xl font-black tracking-tight text-ink">
             Tłı̨chǫ Learning
           </h1>
         </div>
@@ -46,9 +46,9 @@ export const Sidebar = ({ className }: SidebarProps) => {
         <SidebarItem label="Profile" href="/profile" icon={UserRound} />
       </div>
 
-      <div className="relative mb-3 overflow-hidden rounded-3xl bg-gradient-to-br from-sky-100 to-teal-50 p-4 pr-20 text-sm text-sky-950">
+      <div className="aurora-panel relative mb-3 rounded-3xl p-4 pr-20 text-sm">
         <strong className="block font-extrabold">Keep going</strong>
-        <span className="mt-1 block text-xs font-medium text-slate-500">
+        <span className="mt-1 block text-xs font-medium text-sky-100">
           Your learning trail is waiting.
         </span>
         <Image

@@ -6,7 +6,7 @@ export const siteUrl = getMetadataBase(
   true
 ).origin;
 export const siteName = "Learn Tłı̨chǫ";
-export const publicPages = ["/", "/words", "/about"] as const;
+export const publicPages = ["/", "/words", "/about", "/privacy"] as const;
 
 export function pageMetadata(
   title: string,

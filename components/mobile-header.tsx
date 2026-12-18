@@ -15,7 +15,7 @@ export const MobileHeader = async () => {
   const levelXp = (progress?.points ?? 0) % 100;
 
   return (
-    <nav className="fixed top-0 z-50 flex h-16 w-full items-center gap-2 border-b border-sky-100 bg-white/95 px-3 text-sky-900 shadow-sm backdrop-blur-xl sm:h-20 sm:gap-4 sm:px-5 lg:hidden">
+    <nav className="glass fixed top-0 z-50 flex h-[calc(var(--safe-top)+4rem)] w-full items-center gap-2 border-b px-3 pt-[var(--safe-top)] text-ink sm:h-[calc(var(--safe-top)+5rem)] sm:gap-4 sm:px-5 lg:hidden">
       <Link
         href="/learn"
         className="flex shrink-0 items-center gap-2 font-extrabold"
@@ -26,7 +26,7 @@ export const MobileHeader = async () => {
 
       {progress && (
         <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 sm:gap-3">
-          <div className="flex shrink-0 items-center gap-1.5 rounded-xl bg-orange-50 px-2 py-1.5 text-orange-600 sm:px-3 sm:py-2">
+          <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-b from-orange-50 to-amber-100/70 px-2.5 py-1.5 text-orange-600 ring-1 ring-orange-200/60 sm:px-3 sm:py-2">
             <Flame
               className={cn(
                 "h-5 w-5 fill-current sm:h-6 sm:w-6",
@@ -38,7 +38,7 @@ export const MobileHeader = async () => {
             </strong>
           </div>
 
-          <div className="min-w-0 rounded-xl bg-sky-50 px-2 py-1.5 sm:w-48 sm:px-3 sm:py-2">
+          <div className="min-w-0 rounded-full bg-gradient-to-b from-sky-50 to-sky-100/70 px-3 py-1.5 ring-1 ring-sky-200/60 sm:w-48 sm:rounded-2xl sm:px-3 sm:py-2">
             <div className="flex items-center justify-between text-[10px] font-extrabold text-sky-800 sm:text-xs">
               <span className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 fill-sky-400 text-sky-500" />
@@ -48,13 +48,13 @@ export const MobileHeader = async () => {
             </div>
             <div className="mt-1 hidden h-2 overflow-hidden rounded-full bg-sky-100 sm:block">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-400"
+                className="h-full rounded-full bg-gradient-to-r from-sky-400 via-teal-400 to-emerald-400"
                 style={{ width: `${levelXp}%` }}
               />
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 rounded-xl bg-rose-50 px-2 py-1.5 text-rose-500 sm:px-3 sm:py-2">
+          <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-b from-rose-50 to-pink-100/70 px-2.5 py-1.5 text-rose-500 ring-1 ring-rose-200/60 sm:px-3 sm:py-2">
             <Heart className="h-5 w-5 fill-current sm:h-6 sm:w-6" />
             {subscription?.isActive ? (
               <InfinityIcon className="h-4 w-4 stroke-[3]" />
