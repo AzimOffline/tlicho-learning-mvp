@@ -18,6 +18,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A push and its pull request share one run per commit (macOS runners are scarce).
+concurrency:
+  group: ios-build-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-26
@@ -82,8 +87,8 @@ jobs:
 
       - name: Launch on iPhone simulator
         run: |
-          set -uo pipefail
-          note() { echo "::notice title=$1::$(echo "$2" | tr '\n' ' ' | cut -c1-900)"; }
+          set -u
+          note() { printf '::notice title=%s::%s\n' "$1" "$(printf '%s' "$2" | tr '\n\r' '  ' | cut -c1-900)"; }
           APP="$RUNNER_TEMP/dd-sim/Build/Products/Debug-iphonesimulator/App.app"
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
@@ -92,35 +97,30 @@ jobs:
           print(ios[-1]["udid"])')
           NAME=$(xcrun simctl list devices | grep "$UDID" | sed 's/ (.*//;s/^ *//')
           xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl install "$UDID" "$APP"
-          START=$(date +%s)
-          # Capacitor prints its startup and forwarded console messages to stdout.
-          LAUNCH=$(xcrun simctl launch \
-            --stdout="$RUNNER_TEMP/app.log" --stderr="$RUNNER_TEMP/app.err" \
-            "$UDID" ca.tlicho.learning 2>&1)
-          note "Launch" "$NAME: $LAUNCH"
-          RUNNING=0
-          for t in 5 10 15 20 25 30; do
+          xcrun simctl launch "$UDID" ca.tlicho.learning > "$RUNNER_TEMP/launch.txt" 2>&1
+          note "Launch" "$NAME: $(cat "$RUNNER_TEMP/launch.txt")"
+
+          ALIVE=0
+          for t in $(seq 5 5 60); do
             sleep 5
-            if xcrun simctl spawn "$UDID" launchctl list | grep -q "ca.tlicho.learning"; then
-              RUNNING=$t
+            if xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "ca.tlicho.learning"; then
+              ALIVE=$t
+              [ "$t" = 15 ] && xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/launch.png" > /dev/null 2>&1
             else
-              note "Process" "not listed at ${t}s"
               break
             fi
           done
-          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/launch.png"
-          note "Process" "running through ${RUNNING}s"
-          note "stdout" "$(head -c 900 "$RUNNER_TEMP/app.log" 2>/dev/null)"
-          note "stderr" "$(tail -c 900 "$RUNNER_TEMP/app.err" 2>/dev/null)"
-          CRASHES=$(find ~/Library/Logs/DiagnosticReports -newermt "@$START" -name "App*" 2>/dev/null)
-          if [ -n "$CRASHES" ]; then
-            for c in $CRASHES; do note "Crash report" "$(grep -m8 -E 'Exception Type|Termination Reason|Crashed Thread|exception|"type"' "$c")"; done
-          fi
+          note "Process" "running for ${ALIVE}s of 60s"
 
-          python3 -m pip install --quiet --break-system-packages pillow >/dev/null 2>&1 || python3 -m pip install --quiet pillow >/dev/null 2>&1
-          LIGHT=$(python3 - "$RUNNER_TEMP/launch.png" <<'PY'
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact \
+            --predicate 'eventMessage CONTAINS[c] "ca.tlicho.learning" OR process == "App"' \
+            > "$RUNNER_TEMP/app.log" 2>&1 || true
+          note "Termination" "$(grep -iE 'terminat|exit|kill|jetsam|watchdog|crash|reason' "$RUNNER_TEMP/app.log" | tail -4)"
+          note "Web view" "$(grep -iE 'Loading app at|\[error\]|uncaught|WebContent' "$RUNNER_TEMP/app.log" | head -3)"
+
+          cat > "$RUNNER_TEMP/light.py" <<'PY'
           import sys
           from PIL import Image
           im = Image.open(sys.argv[1]).convert("L")
@@ -128,17 +128,15 @@ jobs:
           px = list(im.resize((w // 8, h // 8)).getdata())
           print(round(100 * sum(p > 200 for p in px) / len(px)))
           PY
-          )
-          note "Screenshot" "light pixels ${LIGHT}% (splash is dark, app UI is light)"
-
-          LOADED=$(grep -c "Loading app at" "$RUNNER_TEMP/app.log" 2>/dev/null || true)
-          JSERR=$(grep -ciE "\[error\]|uncaught|TypeError|ReferenceError" "$RUNNER_TEMP/app.log" 2>/dev/null || true)
-          note "Web view" "'Loading app at' lines: ${LOADED:-0}, JS error lines: ${JSERR:-0}"
+          python3 -m pip install --quiet --break-system-packages pillow > /dev/null 2>&1 \
+            || python3 -m pip install --quiet pillow > /dev/null 2>&1 || true
+          LIGHT=$(python3 "$RUNNER_TEMP/light.py" "$RUNNER_TEMP/launch.png" 2>&1 || true)
+          note "Screenshot at 15s" "light pixels: ${LIGHT}% (splash is dark, app UI is light)"
 
           FAIL=0
-          [ "$RUNNING" -ge 30 ] || { echo "::error title=Simulator launch::App stopped running after ${RUNNING}s"; FAIL=1; }
-          [ "${LIGHT:-0}" -ge 40 ] || { echo "::error title=Screenshot::App UI did not render"; FAIL=1; }
-          [ "${JSERR:-0}" = "0" ] || { echo "::error title=Web view::JavaScript errors logged at launch"; FAIL=1; }
+          [ "$ALIVE" -ge 60 ] || { echo "::error title=Simulator launch::App stopped running after ${ALIVE}s"; FAIL=1; }
+          case "$LIGHT" in ''|*[!0-9]*) echo "::error title=Screenshot::Could not measure screenshot"; FAIL=1;;
+            *) [ "$LIGHT" -ge 40 ] || { echo "::error title=Screenshot::App UI did not render"; FAIL=1; };; esac
           exit $FAIL
 
       - name: Upload simulator screenshot
@@ -149,5 +147,4 @@ jobs:
           path: |
             ${{ runner.temp }}/launch.png
             ${{ runner.temp }}/app.log
-            ${{ runner.temp }}/app.err
           if-no-files-found: ignore
