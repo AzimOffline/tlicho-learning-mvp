@@ -79,3 +79,41 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP/Info.plist"
           lipo -info "$APP/App"
+
+      - name: Launch on iPhone simulator
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/dd-sim/Build/Products/Debug-iphonesimulator/App.app"
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          ios = [d for runtime, ds in devices.items() if "iOS" in runtime for d in ds if d["name"].startswith("iPhone")]
+          print(ios[-1]["udid"])')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" ca.tlicho.learning
+          sleep 25
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/launch.png"
+          if xcrun simctl spawn "$UDID" launchctl list | grep -q ca.tlicho.learning; then
+            echo "::notice title=Simulator launch::App still running 25s after launch on $(xcrun simctl list devices | grep "$UDID" | sed 's/ (.*//;s/^ *//')"
+          else
+            echo "::error title=Simulator launch::App is not running after launch (crashed?)"
+            exit 1
+          fi
+          xcrun simctl spawn "$UDID" log show --last 2m --style compact \
+            --predicate 'process == "App"' > "$RUNNER_TEMP/app.log" || true
+          LOADED=$(grep -c "Loading app at" "$RUNNER_TEMP/app.log" || true)
+          JSERR=$(grep -ciE "\[error\]|uncaught|TypeError|ReferenceError" "$RUNNER_TEMP/app.log" || true)
+          echo "::notice title=Web view::'Loading app at' lines: $LOADED, JS error lines: $JSERR"
+          grep -iE "Loading app at|\[error\]|uncaught" "$RUNNER_TEMP/app.log" | head -5 | while read -r line; do echo "::notice title=App log::$line"; done
+
+      - name: Upload simulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-launch
+          path: |
+            ${{ runner.temp }}/launch.png
+            ${{ runner.temp }}/app.log
+          if-no-files-found: ignore
