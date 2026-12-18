@@ -62,6 +62,16 @@ pnpm android:apk
 
 The command rebuilds the static mobile bundle, synchronizes it into `android/`, compiles the native project, and writes `dist/Tlicho-Learning-debug.apk`. This debug build can be installed privately for testing; a Play Store release still requires a private signing key and release configuration.
 
+## iOS app (App Store)
+
+The same offline bundle ships as a native iPhone/iPad app from `ios/` (Capacitor, Swift Package Manager, Xcode 26+). On a Mac:
+
+```bash
+pnpm ios:sync && pnpm ios:open
+```
+
+Builds can also be archived and uploaded to TestFlight without a Mac through the **iOS → TestFlight** GitHub Actions workflow. App icon, privacy manifest, export-compliance and screenshot tooling are included. See [`docs/ios-app-store.md`](docs/ios-app-store.md) for Apple account setup, required secrets, and the App Store listing checklist. Content licensing (`AUDIO_LICENSE_STATUS.md`) must be cleared before a public release.
+
 ## Checks
 
 ```sh

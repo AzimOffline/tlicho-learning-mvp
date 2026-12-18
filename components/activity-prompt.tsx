@@ -37,10 +37,8 @@ export const ActivityPrompt = ({
   const [useText, setUseText] = useState(false);
   return (
     <>
-      <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-sky-600 sm:text-xs">
-        {eyebrow}
-      </p>
-      <h1 className="mt-1.5 text-lg font-extrabold leading-snug text-neutral-600 sm:mt-2 lg:text-xl">
+      <p className="eyebrow text-sky-600">{eyebrow}</p>
+      <h1 className="mt-1.5 text-lg font-bold leading-snug text-ink-soft sm:mt-2 lg:text-xl">
         {useText
           ? fallbackLanguage === "Tłı̨chǫ"
             ? "Choose the English meaning"
@@ -48,7 +46,7 @@ export const ActivityPrompt = ({
           : instruction}
       </h1>
 
-      <div className="mt-3 flex min-h-24 items-center gap-3 rounded-2xl border-2 border-sky-100 bg-sky-50 px-3 py-3 sm:mt-5 sm:min-h-32 sm:gap-6 sm:px-6 sm:py-4">
+      <div className="relative mt-3 flex min-h-28 items-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-sky-50 via-white to-teal-50 px-3 py-3 ring-1 ring-sky-100 sm:mt-5 sm:min-h-36 sm:gap-6 sm:px-6 sm:py-4">
         <div className="relative h-16 w-16 shrink-0 self-end sm:h-28 sm:w-28">
           <Image
             src={companion.src}
@@ -62,12 +60,12 @@ export const ActivityPrompt = ({
         <div className="min-w-0 flex-1 text-center">
           {focusText ? (
             <>
-              <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-sky-600">
+              <span className="chip bg-white/80 text-[10px] uppercase tracking-[0.16em] text-sky-700 shadow-sm ring-1 ring-sky-100">
                 {focusLanguage}
               </span>
               <p
                 lang={focusLanguage === "Tłı̨chǫ" ? "dgr" : "en"}
-                className="mt-1 break-words text-2xl font-extrabold text-neutral-800 sm:text-3xl lg:text-4xl"
+                className="mt-2 break-words font-display text-[1.75rem] font-extrabold leading-tight tracking-tight text-ink sm:text-4xl lg:text-5xl"
               >
                 {focusText}
               </p>

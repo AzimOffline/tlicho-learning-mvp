@@ -14,20 +14,32 @@ export const ContinueLearning = ({
 }) => (
   <section
     aria-label="Continue learning"
-    className="mb-6 flex flex-col gap-5 rounded-3xl border border-sky-200 bg-gradient-to-br from-white to-sky-50 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6"
+    className="surface relative mb-5 flex animate-fade-up flex-col gap-5 overflow-hidden p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
   >
-    <div className="min-w-0">
-      <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-sky-700">
-        <ArrowRight aria-hidden="true" className="h-4 w-4" /> Your next step
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-gradient-to-br from-sky-200/60 to-teal-200/40 blur-2xl"
+    />
+    <div className="relative min-w-0">
+      <p className="eyebrow flex items-center gap-2 text-sky-700">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sky-100">
+          <ArrowRight aria-hidden="true" className="h-3 w-3" />
+        </span>
+        Your next step
       </p>
-      <h2 className="mt-2 text-2xl font-extrabold text-sky-950">{title}</h2>
-      <p className="mt-1 text-sm text-slate-600">{detail}</p>
+      <h2 className="mt-2.5 text-2xl font-extrabold text-ink sm:text-[1.65rem]">
+        {title}
+      </h2>
+      <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{detail}</p>
       {minutes && (
-        <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-          <Clock3 aria-hidden="true" className="h-4 w-4" /> About {minutes} min
+        <p className="chip mt-3 bg-slate-100 text-ink-muted">
+          <Clock3 aria-hidden="true" className="h-3.5 w-3.5" /> About {minutes}{" "}
+          min
         </p>
       )}
     </div>
-    <div className="shrink-0 [&>a]:w-full [&>button]:w-full">{children}</div>
+    <div className="relative shrink-0 [&>a]:w-full [&>button]:w-full">
+      {children}
+    </div>
   </section>
 );

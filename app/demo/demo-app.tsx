@@ -68,6 +68,7 @@ import {
   classifyTlichoUnit,
   tlichoUnitDefinitions,
 } from "@/lib/tlicho-course-structure";
+import { configureNativeChrome, hapticFeedback } from "@/lib/native";
 import { cn } from "@/lib/utils";
 
 export type DemoVocabularyItem = {
@@ -192,8 +193,9 @@ const AnswerGrid = ({
           onClick={() => onSelect(option.id)}
           aria-pressed={selected}
           className={cn(
-            "flex min-h-16 items-center justify-between rounded-2xl border-2 border-b-4 p-3 text-left text-sm font-bold text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-200 active:border-b-2 sm:min-h-20 sm:p-4 sm:text-base",
-            selected && "border-sky-400 bg-sky-50 text-sky-700",
+            "group flex min-h-16 items-center justify-between rounded-2xl border border-b-[3px] border-slate-200 bg-white p-3 text-left text-[15px] font-semibold text-ink shadow-card transition-[transform,background-color,border-color] duration-150 hover:-translate-y-0.5 hover:border-sky-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-200 active:translate-y-0 active:border-b motion-reduce:transition-none sm:min-h-20 sm:p-4 sm:text-base",
+            selected &&
+              "border-sky-400 bg-gradient-to-br from-sky-50 to-white text-sky-800 ring-2 ring-sky-200",
             result &&
               selected &&
               option.correct &&
@@ -211,7 +213,7 @@ const AnswerGrid = ({
           <span lang={activity.answerLanguage === "Tłı̨chǫ" ? "dgr" : "en"}>
             {option.text}
           </span>
-          <span className="ml-3 rounded-lg border-2 px-2 py-1 text-xs text-neutral-400">
+          <span className="ml-3 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500 group-aria-pressed:bg-sky-500 group-aria-pressed:text-white">
             {optionIndex + 1}
           </span>
         </button>
@@ -226,7 +228,7 @@ const HeaderGameStats = ({ state }: { state: DemoProgressState }) => {
 
   return (
     <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 sm:gap-3">
-      <div className="flex shrink-0 items-center gap-1.5 rounded-xl bg-orange-50 px-2 py-1.5 text-orange-600 sm:px-3 sm:py-2">
+      <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-b from-orange-50 to-amber-100/70 px-2.5 py-1.5 text-orange-600 ring-1 ring-orange-200/60 sm:px-3 sm:py-2">
         <Flame
           className={cn(
             "h-5 w-5 fill-current sm:h-6 sm:w-6",
@@ -241,7 +243,7 @@ const HeaderGameStats = ({ state }: { state: DemoProgressState }) => {
         </div>
       </div>
 
-      <div className="min-w-0 rounded-xl bg-sky-50 px-2 py-1.5 sm:w-48 sm:px-3 sm:py-2 md:w-64">
+      <div className="min-w-0 rounded-full bg-gradient-to-b from-sky-50 to-sky-100/70 px-3 py-1.5 ring-1 ring-sky-200/60 sm:w-48 sm:rounded-2xl sm:px-3 sm:py-2 md:w-64">
         <div className="flex items-center justify-between text-[10px] font-extrabold text-sky-800 sm:text-xs">
           <span className="flex items-center gap-1.5">
             <Sparkles className="h-4 w-4 fill-sky-400 text-sky-500" /> Level{" "}
@@ -253,13 +255,13 @@ const HeaderGameStats = ({ state }: { state: DemoProgressState }) => {
         </div>
         <div className="mt-1 hidden h-2 overflow-hidden rounded-full bg-sky-100 sm:block">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-400 transition-[width] duration-700 ease-out"
+            className="h-full rounded-full bg-gradient-to-r from-sky-400 via-teal-400 to-emerald-400 transition-[width] duration-700 ease-out"
             style={{ width: `${levelXp}%` }}
           />
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 rounded-xl bg-rose-50 px-2 py-1.5 text-rose-500 sm:px-3 sm:py-2">
+      <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-b from-rose-50 to-pink-100/70 px-2.5 py-1.5 text-rose-500 ring-1 ring-rose-200/60 sm:px-3 sm:py-2">
         <Heart className="animate-heartbeat h-5 w-5 fill-current sm:h-6 sm:w-6" />
         <div className="leading-none">
           <strong className="text-sm sm:text-base">
@@ -275,13 +277,13 @@ const HeaderGameStats = ({ state }: { state: DemoProgressState }) => {
 };
 
 const RewardBurst = ({ title, detail }: { title: string; detail: string }) => (
-  <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-sky-950/10 backdrop-blur-[2px]">
-    <div className="animate-reward-burst relative rounded-3xl border-4 border-amber-200 bg-white px-10 py-8 text-center shadow-2xl">
+  <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-sky-950/20 backdrop-blur-sm">
+    <div className="animate-reward-burst relative rounded-[2rem] bg-white/95 px-10 py-8 text-center shadow-[0_30px_80px_-20px_rgb(6_42_77/0.55)] ring-1 ring-amber-200">
       <Sparkles className="animate-reward-spark absolute -left-7 -top-7 h-12 w-12 fill-amber-300 text-amber-400" />
       <Star className="animate-reward-spark absolute -right-8 -top-4 h-11 w-11 fill-sky-300 text-sky-400 [animation-delay:120ms]" />
       <Star className="animate-reward-spark absolute -bottom-6 -left-5 h-9 w-9 fill-emerald-300 text-emerald-400 [animation-delay:240ms]" />
       <Trophy className="mx-auto h-14 w-14 fill-amber-300 text-amber-500" />
-      <strong className="mt-3 block text-2xl font-extrabold text-neutral-800">
+      <strong className="mt-3 block font-display text-2xl font-extrabold text-ink">
         {title}
       </strong>
       <span className="mt-1 block font-bold text-sky-600">{detail}</span>
@@ -294,37 +296,37 @@ const pathOffsets = [50, 34, 28, 40, 62, 70, 58, 38];
 const unitStyles = [
   {
     banner: "from-sky-500 to-sky-600",
-    node: "border-sky-700 bg-sky-500",
+    node: "border-sky-800 bg-gradient-to-b from-sky-400 to-sky-600",
     current: "ring-sky-200",
     path: "#bae6fd",
   },
   {
     banner: "from-teal-500 to-emerald-600",
-    node: "border-teal-700 bg-teal-500",
+    node: "border-teal-800 bg-gradient-to-b from-teal-400 to-teal-600",
     current: "ring-teal-200",
     path: "#99f6e4",
   },
   {
     banner: "from-indigo-500 to-blue-600",
-    node: "border-indigo-700 bg-indigo-500",
+    node: "border-indigo-800 bg-gradient-to-b from-indigo-400 to-indigo-600",
     current: "ring-indigo-200",
     path: "#c7d2fe",
   },
   {
     banner: "from-rose-500 to-orange-500",
-    node: "border-rose-700 bg-rose-500",
+    node: "border-rose-800 bg-gradient-to-b from-rose-400 to-rose-600",
     current: "ring-rose-200",
     path: "#fecdd3",
   },
   {
     banner: "from-amber-400 to-orange-500",
-    node: "border-amber-600 bg-amber-400",
+    node: "border-amber-700 bg-gradient-to-b from-amber-300 to-amber-500",
     current: "ring-amber-200",
     path: "#fde68a",
   },
   {
     banner: "from-violet-500 to-fuchsia-600",
-    node: "border-violet-700 bg-violet-500",
+    node: "border-violet-800 bg-gradient-to-b from-violet-400 to-violet-600",
     current: "ring-violet-200",
     path: "#ddd6fe",
   },
@@ -396,7 +398,7 @@ const LessonPath = ({
 
         <div
           className={cn(
-            "absolute z-0 hidden h-28 w-28 items-center justify-center overflow-hidden rounded-[2rem] border border-white bg-gradient-to-br from-sky-100 to-teal-50 shadow-sm sm:flex",
+            "absolute z-0 hidden h-28 w-28 items-center justify-center overflow-hidden rounded-[2rem] bg-gradient-to-br from-sky-100 to-teal-50 shadow-card ring-1 ring-white sm:flex",
             unitIndex % 2 && unitIndex !== 1 ? "left-3" : "right-3"
           )}
           style={{ top: Math.max(76, pathHeight / 2 - 48) }}
@@ -431,7 +433,7 @@ const LessonPath = ({
               style={{ left: `${point.x}%`, top: point.y - 44 }}
             >
               {current && !heartsDepleted && (
-                <span className="absolute -top-10 animate-bounce rounded-xl border-2 border-sky-100 bg-white px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-sky-600 shadow-sm">
+                <span className="absolute -top-10 animate-bounce rounded-full bg-ink px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white shadow-lift motion-reduce:animate-none">
                   Start
                 </span>
               )}
@@ -441,13 +443,13 @@ const LessonPath = ({
                 onClick={() => onBegin(lesson)}
                 aria-label={`${lesson.title}, ${lesson.items.length} activities${locked ? ", locked" : ""}`}
                 className={cn(
-                  "flex h-[82px] w-[82px] items-center justify-center rounded-full border-b-[9px] text-white shadow-md transition hover:-translate-y-1 active:translate-y-1 active:border-b-4",
+                  "flex h-[82px] w-[82px] items-center justify-center rounded-full border-b-[7px] text-white shadow-[0_14px_28px_-14px_rgb(6_42_77/0.6)] shadow-inner-top transition hover:-translate-y-1 active:translate-y-1 active:border-b-[3px] motion-reduce:transition-none",
                   style.node,
                   current && `ring-8 ${style.current}`,
                   complete &&
-                    "animate-node-complete border-emerald-700 bg-emerald-500",
+                    "animate-node-complete border-emerald-800 bg-gradient-to-b from-emerald-400 to-emerald-600",
                   locked &&
-                    "cursor-not-allowed border-neutral-400 bg-neutral-300 text-neutral-500 shadow-none hover:translate-y-0"
+                    "cursor-not-allowed border-slate-300 bg-gradient-to-b from-slate-100 to-slate-200 text-slate-400 shadow-none hover:translate-y-0"
                 )}
               >
                 <Icon
@@ -457,11 +459,11 @@ const LessonPath = ({
                   )}
                 />
               </button>
-              <div className="mt-3 rounded-xl border-2 bg-white px-3 py-2 text-center shadow-sm">
-                <strong className="block text-sm text-neutral-800">
+              <div className="mt-3 rounded-2xl bg-white/95 px-3.5 py-2 text-center shadow-card ring-1 ring-slate-900/5">
+                <strong className="block text-sm text-ink">
                   {lesson.title}
                 </strong>
-                <span className="text-xs font-semibold text-neutral-500">
+                <span className="text-xs font-medium text-ink-muted">
                   {lesson.items.length} activities
                 </span>
               </div>
@@ -524,6 +526,10 @@ export const DemoApp = ({
   const [finishAudio, , finishControls] = useAudio({ src: "/finish.mp3" });
 
   useEffect(() => {
+    void configureNativeChrome();
+  }, []);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(DEMO_PROGRESS_STORAGE_KEY);
       if (stored) {
@@ -583,6 +589,7 @@ export const DemoApp = ({
     .find((lesson) => !state.completedLessons.includes(lesson.id))?.id;
 
   const openTab = (nextTab: Tab) => {
+    if (nextTab !== tab) void hapticFeedback("tap");
     window.scrollTo({ top: 0, behavior: "auto" });
     setActiveLesson(undefined);
     setSelectedId(undefined);
@@ -688,6 +695,7 @@ export const DemoApp = ({
       ({ id }) => id === selectedId
     )?.correct;
     void (correct ? correctControls : incorrectControls).play();
+    void hapticFeedback(correct ? "correct" : "incorrect");
     setResult(correct ? "correct" : "incorrect");
 
     if (!correct) {
@@ -780,6 +788,7 @@ export const DemoApp = ({
         : [...current.completedLessons, activeLesson.id],
     }));
     void finishControls.play();
+    void hapticFeedback("success");
     showReward("Lesson complete!", "+20 XP · streak updated");
     toast.success("Lesson complete — new words are ready for Practice.");
     setActiveLesson(undefined);
@@ -855,6 +864,7 @@ export const DemoApp = ({
     const correct = answerPractice(selectedId);
     if (correct === undefined) return;
     void (correct ? correctControls : incorrectControls).play();
+    void hapticFeedback(correct ? "correct" : "incorrect");
   };
 
   const gradeLane: TrailDashGrader = async (_question, optionId) => {
@@ -1004,8 +1014,10 @@ export const DemoApp = ({
   return (
     <div
       className={cn(
-        "min-h-screen bg-[#f7fbfe]",
-        focusedSession ? "pb-0 lg:pl-0" : "pb-20 sm:pb-24 lg:pb-0 lg:pl-64"
+        "px-safe min-h-screen",
+        focusedSession
+          ? "pb-safe pt-safe lg:pl-0"
+          : "pb-[calc(6.5rem+var(--safe-bottom))] lg:pb-0 lg:pl-64"
       )}
     >
       {correctAudio}
@@ -1014,13 +1026,13 @@ export const DemoApp = ({
       {reward && <RewardBurst title={reward.title} detail={reward.detail} />}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-sky-100 bg-white/90 p-4 backdrop-blur-xl",
+          "glass fixed inset-y-0 left-0 hidden w-64 flex-col border-r p-4",
           focusedSession ? "lg:hidden" : "lg:flex"
         )}
       >
         <Link href="/" className="flex items-center gap-3 px-3 py-5">
           <Image src="/tlicho-mark.svg" alt="" width={42} height={42} />
-          <span className="text-xl font-black tracking-tight text-sky-950">
+          <span className="font-display text-xl font-black tracking-tight text-ink">
             Tłı̨chǫ Learning
           </span>
         </Link>
@@ -1032,22 +1044,23 @@ export const DemoApp = ({
               onClick={() => openTab(id)}
               aria-current={tab === id ? "page" : undefined}
               className={cn(
-                "flex h-[52px] items-center gap-4 rounded-xl px-4 font-bold text-neutral-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-200",
-                tab === id && "bg-sky-100 text-sky-800"
+                "flex h-[52px] items-center gap-4 rounded-2xl px-4 font-semibold text-slate-500 transition-colors hover:bg-slate-900/[0.04] hover:text-slate-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-200",
+                tab === id &&
+                  "bg-gradient-to-r from-sky-50 to-teal-50 font-bold text-sky-800 shadow-card ring-1 ring-sky-100"
               )}
             >
               <Icon className="h-6 w-6" /> {label}
               {id === "practice" && dueCards.length > 0 && (
-                <span className="ml-auto rounded-full bg-sky-600 px-2 py-0.5 text-xs text-white">
+                <span className="ml-auto rounded-full bg-gradient-to-r from-sky-500 to-teal-500 px-2 py-0.5 text-xs text-white">
                   {dueCards.length}
                 </span>
               )}
             </button>
           ))}
         </div>
-        <div className="relative mt-auto overflow-hidden rounded-3xl bg-gradient-to-br from-sky-100 to-teal-50 p-4 pr-20 text-sm text-sky-950">
+        <div className="aurora-panel relative mt-auto rounded-3xl p-4 pr-20 text-sm">
           <strong>Your learning trail</strong>
-          <p className="mt-1">Progress stays in this browser.</p>
+          <p className="mt-1 text-sky-100">Progress stays on this device.</p>
           <Image
             src="/characters/tactile/moose-peek.png"
             alt="Course mascot"
@@ -1060,7 +1073,7 @@ export const DemoApp = ({
 
       <header
         className={cn(
-          "sticky top-0 z-20 h-16 items-center gap-2 border-b border-sky-100 bg-white/95 px-3 shadow-sm backdrop-blur-xl sm:h-20 sm:gap-4 sm:px-5",
+          "glass sticky top-0 z-20 h-[calc(var(--safe-top)+4rem)] items-center gap-2 border-b px-3 pt-[var(--safe-top)] sm:h-[calc(var(--safe-top)+5rem)] sm:gap-4 sm:px-5",
           focusedSession ? "hidden" : "flex"
         )}
       >
@@ -1112,14 +1125,14 @@ export const DemoApp = ({
         )}
         {tab === "learn" && activeLesson && state.hearts === 0 ? (
           <section className="mx-auto flex min-h-[calc(100svh-2rem)] max-w-xl items-center justify-center sm:min-h-[calc(100svh-4rem)]">
-            <div className="w-full rounded-3xl border-2 border-rose-100 bg-white p-7 text-center shadow-sm sm:p-10">
+            <div className="surface w-full p-7 text-center sm:p-10">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-500">
                 <Heart className="h-8 w-8" />
               </div>
-              <h1 className="mt-5 text-2xl font-extrabold text-neutral-800 sm:text-3xl">
+              <h1 className="mt-5 text-2xl font-extrabold text-ink sm:text-3xl">
                 You’re out of hearts
               </h1>
-              <p className="mx-auto mt-3 max-w-md font-medium text-neutral-600">
+              <p className="mx-auto mt-3 max-w-md text-ink-soft">
                 This lesson is paused. Review a short Practice session to refill
                 your hearts, then come back and continue.
               </p>
@@ -1138,11 +1151,11 @@ export const DemoApp = ({
             <button
               type="button"
               onClick={() => setActiveLesson(undefined)}
-              className="mb-6 flex min-h-11 items-center gap-2 rounded-xl px-2 font-bold text-neutral-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-200"
+              className="mb-4 flex min-h-11 items-center gap-2 rounded-full bg-white/80 px-4 font-semibold text-ink-soft shadow-card ring-1 ring-slate-900/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-200"
             >
               <ArrowLeft className="h-5 w-5" /> Back to course
             </button>
-            <div className="mb-5 flex items-center justify-between text-sm font-bold text-neutral-500">
+            <div className="mb-3 flex items-center justify-between text-sm font-semibold text-ink-muted">
               <span>
                 {activeLesson.title} · {quizIndex + 1}/
                 {activeLesson.items.length}
@@ -1152,7 +1165,7 @@ export const DemoApp = ({
               </span>
             </div>
             <div
-              className="h-3 overflow-hidden rounded-full bg-neutral-200"
+              className="h-3 overflow-hidden rounded-full bg-slate-200/80"
               role="progressbar"
               aria-label="Lesson progress"
               aria-valuemin={0}
@@ -1160,13 +1173,13 @@ export const DemoApp = ({
               aria-valuenow={quizIndex + 1}
             >
               <div
-                className="h-full rounded-full bg-sky-500"
+                className="h-full rounded-full bg-gradient-to-r from-sky-400 via-teal-400 to-emerald-400 shadow-[inset_0_-2px_0_rgb(0_0_0/0.08)] transition-[width] duration-500 ease-out"
                 style={{
                   width: `${((quizIndex + 1) / activeLesson.items.length) * 100}%`,
                 }}
               />
             </div>
-            <div className="mt-4 rounded-3xl border-2 bg-white p-4 shadow-sm sm:mt-6 sm:p-6 lg:p-10">
+            <div className="surface mt-4 p-4 sm:mt-6 sm:p-6 lg:p-10">
               <ActivityPrompt
                 key={`lesson:${activity.itemId}:${quizIndex}`}
                 fallbackText={activity.fallbackText}
@@ -1193,10 +1206,10 @@ export const DemoApp = ({
                 role="status"
                 aria-live="polite"
                 className={cn(
-                  "mt-5 flex items-center gap-3 rounded-2xl p-4 font-bold",
+                  "mt-5 flex items-center gap-3 rounded-2xl p-4 font-bold ring-1",
                   result === "correct"
-                    ? "animate-answer-pop bg-emerald-100 text-emerald-800"
-                    : "animate-answer-shake bg-rose-100 text-rose-800"
+                    ? "animate-answer-pop bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-800 ring-emerald-200"
+                    : "animate-answer-shake bg-gradient-to-r from-rose-50 to-pink-50 text-rose-800 ring-rose-200"
                 )}
               >
                 {result === "correct" ? (
@@ -1274,21 +1287,21 @@ export const DemoApp = ({
                     : "Go to Practice"}
               </Button>
             </ContinueLearning>
-            <div className="relative min-h-56 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#07559a] via-[#087cae] to-[#1aa6a6] p-7 pr-28 text-white shadow-[0_24px_60px_-38px_rgba(3,105,161,0.9)] sm:min-h-64 sm:p-9 sm:pr-52">
-              <div className="absolute -bottom-16 -right-12 h-52 w-52 rounded-full bg-white/10 sm:h-72 sm:w-72" />
-              <p className="font-bold text-sky-100">Your learning trail</p>
-              <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">
+            <div className="aurora-panel min-h-60 animate-fade-up rounded-[2rem] p-6 pr-28 shadow-glow sm:min-h-64 sm:p-9 sm:pr-52">
+              <div className="absolute -bottom-20 -right-14 -z-10 h-56 w-56 rounded-full bg-white/10 ring-1 ring-white/10 sm:h-72 sm:w-72" />
+              <p className="eyebrow text-teal-100/90">Your learning trail</p>
+              <h1 className="mt-2 text-[2rem] font-black leading-none sm:text-5xl">
                 Learn Tłı̨chǫ
               </h1>
-              <p className="relative z-10 mt-3 max-w-xl text-sm font-medium text-sky-50 sm:text-base">
+              <p className="relative z-10 mt-3 max-w-xl text-sm leading-relaxed text-sky-50/90 sm:text-base">
                 Follow the path through short, playful lessons. Each new word
                 joins your personalized Practice schedule.
               </p>
               <div className="relative z-10 mt-5 flex flex-wrap gap-2 text-xs font-bold">
-                <span className="rounded-full bg-white/15 px-3 py-1.5">
+                <span className="chip bg-white/15 ring-1 ring-white/20 backdrop-blur">
                   {vocabulary.length} real words
                 </span>
-                <span className="rounded-full bg-white/15 px-3 py-1.5">
+                <span className="chip bg-white/15 ring-1 ring-white/20 backdrop-blur">
                   {state.completedLessons.length} lessons complete
                 </span>
               </div>
@@ -1298,11 +1311,11 @@ export const DemoApp = ({
                 width={220}
                 height={220}
                 priority
-                className="absolute -bottom-10 right-[-1rem] h-auto w-48 object-contain drop-shadow-xl sm:right-3 sm:w-56"
+                className="absolute -bottom-8 right-[-1.25rem] h-auto w-44 object-contain drop-shadow-2xl sm:right-3 sm:w-56"
               />
             </div>
             {state.hearts === 0 && (
-              <div className="mt-5 flex flex-col gap-4 rounded-3xl border-2 border-rose-100 bg-rose-50 p-5 text-rose-900 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-5 flex flex-col gap-4 rounded-[1.75rem] bg-gradient-to-br from-rose-50 to-pink-50 p-5 text-rose-900 shadow-card ring-1 ring-rose-200/70 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
                   <Heart className="mt-0.5 h-6 w-6 shrink-0 text-rose-500" />
                   <div>
@@ -1318,7 +1331,7 @@ export const DemoApp = ({
                 </Button>
               </div>
             )}
-            <div className="mt-6 space-y-3">
+            <div className="mt-6 space-y-4">
               {units.map((unit, unitIndex) => (
                 <LessonPath
                   key={`${unit.title}:${currentLessonId}`}
@@ -1359,7 +1372,7 @@ export const DemoApp = ({
           </TrailDashSession>
         ) : tab === "practice" && practiceActivity && practiceCard ? (
           <section className="mx-auto max-w-2xl">
-            <div className="flex items-center justify-between gap-3 text-sm font-bold text-neutral-500">
+            <div className="flex items-center justify-between gap-3 text-sm font-semibold text-ink-muted">
               <button
                 type="button"
                 onClick={() => openTab("learn")}
@@ -1375,12 +1388,10 @@ export const DemoApp = ({
             {practiceCardBody}
           </section>
         ) : tab === "practice" ? (
-          <section className="mx-auto max-w-2xl overflow-hidden rounded-[2rem] border-2 border-sky-100 bg-white shadow-[0_24px_60px_-38px_rgba(3,105,161,0.9)]">
-            <div className="relative min-h-[205px] overflow-hidden bg-gradient-to-br from-sky-700 via-sky-600 to-teal-500 p-5 pr-28 text-white sm:min-h-72 sm:p-9 sm:pr-64">
-              <div className="absolute -bottom-20 -right-12 h-64 w-64 rounded-full bg-white/10" />
-              <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-sky-100">
-                Targeted practice
-              </p>
+          <section className="surface mx-auto max-w-2xl animate-fade-up overflow-hidden">
+            <div className="aurora-panel min-h-[205px] p-5 pr-28 sm:min-h-72 sm:p-9 sm:pr-64">
+              <div className="absolute -bottom-20 -right-12 -z-10 h-64 w-64 rounded-full bg-white/10 ring-1 ring-white/10" />
+              <p className="eyebrow text-teal-100/90">Targeted practice</p>
               <h1 className="mt-2 text-2xl font-black leading-tight sm:mt-3 sm:text-4xl">
                 Strengthen the words that need attention
               </h1>
@@ -1397,17 +1408,17 @@ export const DemoApp = ({
               />
             </div>
 
-            <div className="border-t-2 border-sky-100 bg-white p-4 text-center sm:p-8">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700 sm:h-14 sm:w-14 sm:rounded-2xl">
+            <div className="p-5 text-center sm:p-8">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-100 to-teal-100 text-sky-700 shadow-inner-top sm:h-14 sm:w-14">
                 <Clock3 className="h-5 w-5 sm:h-7 sm:w-7" />
               </div>
-              <p className="mt-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sky-600 sm:mt-4 sm:text-sm">
+              <p className="eyebrow mt-3 text-sky-600 sm:mt-4">
                 Reviews left today
               </p>
-              <strong className="mt-1 block text-3xl font-black text-neutral-800 sm:text-5xl">
+              <strong className="text-gradient-aurora mt-1 block font-display text-5xl font-black sm:text-6xl">
                 {reviewsLeftToday}
               </strong>
-              <p className="mx-auto mt-1 max-w-md text-xs font-medium text-neutral-600 sm:mt-3 sm:text-base">
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft sm:mt-3 sm:text-base">
                 {reviewsLeftToday > 0
                   ? `${reviewsLeftToday} focused ${
                       reviewsLeftToday === 1 ? "review is" : "reviews are"
@@ -1431,7 +1442,7 @@ export const DemoApp = ({
               {reviewsLeftToday > 0 ? (
                 <Button
                   size="lg"
-                  className="mt-3 h-11 w-full sm:mt-6 sm:h-12"
+                  className="mt-5 w-full sm:mt-6"
                   variant="primary"
                   onClick={startPractice}
                 >
@@ -1440,7 +1451,7 @@ export const DemoApp = ({
               ) : (
                 <Button
                   size="lg"
-                  className="mt-3 h-11 w-full sm:mt-6 sm:h-12"
+                  className="mt-5 w-full sm:mt-6"
                   variant="primaryOutline"
                   onClick={() => openTab("learn")}
                 >
@@ -1452,36 +1463,67 @@ export const DemoApp = ({
         ) : tab === "words" ? (
           <WordLibrary
             vocabulary={vocabulary}
-            stickyOffset="top-16 sm:top-20"
+            stickyOffset="top-[calc(var(--safe-top)+4.5rem)] sm:top-[calc(var(--safe-top)+5.5rem)]"
           />
         ) : tab === "progress" ? (
           <section>
-            <p className="text-sm font-extrabold uppercase tracking-[0.2em] text-sky-600">
-              Your progress
-            </p>
-            <h1 className="mt-2 text-3xl font-extrabold text-neutral-800">
+            <p className="eyebrow text-sky-600">Your progress</p>
+            <h1 className="mt-1 text-3xl font-extrabold text-ink sm:text-4xl">
               Progress
             </h1>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
               {[
-                ["Lessons complete", state.completedLessons.length, BookOpen],
-                ["Current streak", `${state.streak} days`, Flame],
-                ["Words encountered", state.encountered.length, Sparkles],
-                ["Reviews due", dueCards.length, Clock3],
-                ["Reviews completed", state.reviewsCompleted, Dumbbell],
-                ["Total XP", state.xp, Trophy],
-              ].map(([label, value, Icon]) => {
+                [
+                  "Lessons complete",
+                  state.completedLessons.length,
+                  BookOpen,
+                  "from-sky-400 to-sky-600",
+                ],
+                [
+                  "Current streak",
+                  `${state.streak} days`,
+                  Flame,
+                  "from-orange-400 to-rose-500",
+                ],
+                [
+                  "Words encountered",
+                  state.encountered.length,
+                  Sparkles,
+                  "from-teal-400 to-emerald-500",
+                ],
+                [
+                  "Reviews due",
+                  dueCards.length,
+                  Clock3,
+                  "from-indigo-400 to-violet-500",
+                ],
+                [
+                  "Reviews completed",
+                  state.reviewsCompleted,
+                  Dumbbell,
+                  "from-cyan-400 to-sky-500",
+                ],
+                ["Total XP", state.xp, Trophy, "from-amber-300 to-orange-500"],
+              ].map(([label, value, Icon, tint], statIndex) => {
                 const StatIcon = Icon as typeof BookOpen;
                 return (
                   <div
                     key={String(label)}
-                    className="rounded-2xl border-2 bg-white p-5"
+                    className="surface animate-fade-up p-4 sm:p-5"
+                    style={{ animationDelay: `${statIndex * 50}ms` }}
                   >
-                    <StatIcon className="mb-3 h-7 w-7 text-sky-600" />
-                    <p className="text-2xl font-extrabold text-neutral-800">
+                    <span
+                      className={cn(
+                        "mb-4 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-inner-top",
+                        String(tint)
+                      )}
+                    >
+                      <StatIcon className="h-5 w-5" />
+                    </span>
+                    <p className="font-display text-3xl font-black tracking-tight text-ink">
                       {String(value)}
                     </p>
-                    <p className="text-sm font-semibold text-neutral-500">
+                    <p className="mt-0.5 text-sm font-medium text-ink-muted">
                       {String(label)}
                     </p>
                   </div>
@@ -1491,36 +1533,38 @@ export const DemoApp = ({
           </section>
         ) : (
           <section className="mx-auto max-w-xl">
-            <div className="rounded-3xl border-2 bg-white p-8 text-center shadow-sm">
+            <div className="surface overflow-hidden pb-7 text-center">
+              <div className="aurora-panel h-28" />
               <Image
                 src="/tlicho-mark.svg"
                 alt=""
                 width={96}
                 height={96}
-                className="mx-auto"
+                className="relative mx-auto -mt-12 rounded-[1.75rem] shadow-lift ring-4 ring-white"
               />
-              <h1 className="mt-4 text-3xl font-extrabold text-neutral-800">
+              <h1 className="mt-4 px-6 text-3xl font-extrabold text-ink">
                 Your learning profile
               </h1>
-              <p className="mt-2 text-neutral-500">
+              <p className="mt-1 text-ink-muted">
                 {storageFailed
                   ? "Progress is not saved"
                   : "Progress saved in this browser"}
               </p>
             </div>
-            <div className="mt-5 rounded-2xl bg-amber-50 p-5 text-amber-900">
+            <div className="mt-4 flex items-start gap-3 rounded-[1.75rem] bg-gradient-to-br from-amber-50 to-orange-50 p-5 text-sm leading-relaxed text-amber-900 ring-1 ring-amber-200/70">
+              <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
               No sign-in is required. Progress and review schedules stay in this
               browser and are not synced to other devices.
             </div>
             <AboutSupportCard />
             <Button
-              className="mt-5 w-full"
+              className="mt-4 w-full"
               variant="dangerOutline"
               onClick={resetProgress}
             >
               <RotateCcw className="mr-2 h-5 w-5" /> Reset local progress
             </Button>
-            <Button className="mt-5 w-full" variant="primaryOutline" asChild>
+            <Button className="mt-3 w-full" variant="primaryOutline" asChild>
               <Link href="/">
                 <Home className="mr-2 h-5 w-5" /> Back to home
               </Link>
@@ -1531,7 +1575,7 @@ export const DemoApp = ({
 
       <nav
         className={cn(
-          "fixed inset-x-0 bottom-0 z-30 h-16 grid-cols-5 border-t border-sky-100 bg-white/95 px-2 backdrop-blur-xl sm:h-20 lg:hidden",
+          "glass bottom-safe fixed inset-x-3 z-30 mx-auto h-[4.25rem] max-w-md grid-cols-5 rounded-[1.75rem] border !bg-white/90 p-1.5 shadow-[0_18px_40px_-16px_rgb(6_42_77/0.35)] sm:h-[4.75rem] lg:hidden",
           focusedSession ? "hidden" : "grid"
         )}
       >
@@ -1542,12 +1586,24 @@ export const DemoApp = ({
             onClick={() => openTab(id)}
             aria-current={tab === id ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-neutral-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-200 sm:gap-1 sm:text-xs",
-              tab === id && "text-sky-800"
+              "relative flex flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-[10px] font-semibold text-slate-400 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-200 sm:gap-1 sm:text-xs",
+              tab === id &&
+                "bg-gradient-to-b from-sky-50 to-teal-50 font-bold text-sky-700 shadow-inner-top ring-1 ring-sky-100"
             )}
           >
-            <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+            <Icon
+              className={cn(
+                "h-5 w-5 sm:h-6 sm:w-6",
+                tab === id && "stroke-[2.5]"
+              )}
+            />
             {label}
+            {id === "practice" && dueCards.length > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute right-[22%] top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"
+              />
+            )}
           </button>
         ))}
       </nav>

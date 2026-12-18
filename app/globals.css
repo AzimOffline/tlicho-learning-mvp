@@ -10,8 +10,8 @@ body,
 
 @layer base {
   :root {
-    --background: 205 50% 98%;
-    --foreground: 208 74% 18%;
+    --background: 210 40% 98%;
+    --foreground: 211 70% 15%;
 
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
@@ -19,7 +19,7 @@ body,
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 222.2 47.4% 11.2%;
+    --primary: 201 90% 32%;
     --primary-foreground: 210 40% 98%;
 
     --secondary: 210 40% 96.1%;
@@ -34,11 +34,16 @@ body,
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 204 45% 90%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 206 40% 90%;
+    --input: 210 32% 90%;
+    --ring: 199 89% 48%;
 
-    --radius: 1rem;
+    --radius: 1.25rem;
+
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
   }
 
   .dark {
@@ -244,27 +249,147 @@ body,
   * {
     @apply border-border;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
-    @apply bg-background text-foreground;
-    font-family:
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      "Noto Sans",
-      "Arial Unicode MS",
-      sans-serif;
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings:
+      "ss01" 1,
+      "cv11" 1;
+    text-rendering: optimizeLegibility;
     background-image:
       radial-gradient(
-        circle at 8% 8%,
-        rgb(224 242 254 / 45%),
-        transparent 28rem
+        60rem 40rem at -10% -10%,
+        rgb(186 230 253 / 55%),
+        transparent 60%
       ),
       radial-gradient(
-        circle at 92% 18%,
-        rgb(204 251 241 / 38%),
-        transparent 26rem
+        50rem 36rem at 110% 0%,
+        rgb(153 246 228 / 40%),
+        transparent 60%
+      ),
+      radial-gradient(
+        40rem 30rem at 50% 120%,
+        rgb(221 214 254 / 35%),
+        transparent 60%
       );
     background-attachment: fixed;
+    overscroll-behavior-y: none;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+  h1 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: rgb(56 189 248 / 30%);
+  }
+}
+
+@layer components {
+  /* Elevated white surface used for cards across the app. */
+  .surface {
+    @apply rounded-[1.75rem] border border-white/80 bg-white/90 shadow-card ring-1 ring-slate-900/[0.04] backdrop-blur-sm;
+  }
+
+  /* Frosted-glass chrome for headers and tab bars. */
+  .glass {
+    @apply border-white/60 bg-white/70 backdrop-blur-2xl backdrop-saturate-150;
+  }
+
+  /* Deep northern-lights hero panel. */
+  .aurora-panel {
+    @apply relative isolate overflow-hidden text-white;
+    background:
+      radial-gradient(
+        120% 90% at 100% 0%,
+        rgb(45 212 191 / 55%),
+        transparent 55%
+      ),
+      radial-gradient(
+        90% 80% at 0% 100%,
+        rgb(139 92 246 / 40%),
+        transparent 60%
+      ),
+      linear-gradient(140deg, #062a4d 0%, #0b4f86 45%, #0e7490 100%);
+  }
+  .aurora-panel::before {
+    content: "";
+    position: absolute;
+    inset: -40% -20% auto -20%;
+    height: 120%;
+    z-index: -1;
+    background: conic-gradient(
+      from 200deg at 60% 40%,
+      transparent 0deg,
+      rgb(52 211 153 / 35%) 60deg,
+      rgb(56 189 248 / 30%) 120deg,
+      transparent 200deg
+    );
+    filter: blur(40px);
+    animation: aurora-drift 18s ease-in-out infinite alternate;
+  }
+  .aurora-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(
+      rgb(255 255 255 / 55%) 1px,
+      transparent 1.5px
+    );
+    background-size: 46px 46px;
+    mask-image: linear-gradient(to bottom, black, transparent 70%);
+    opacity: 0.35;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em];
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold;
+  }
+}
+
+@layer utilities {
+  .pt-safe {
+    padding-top: var(--safe-top);
+  }
+  .pb-safe {
+    padding-bottom: var(--safe-bottom);
+  }
+  .px-safe {
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+  .bottom-safe {
+    bottom: calc(var(--safe-bottom) + 0.75rem);
+  }
+  .text-gradient-aurora {
+    @apply bg-gradient-to-r from-sky-600 via-teal-500 to-emerald-500 bg-clip-text text-transparent;
+  }
+}
+
+@keyframes aurora-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-6%, 4%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(5%, -3%, 0) scale(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-panel::before {
+    animation: none;
   }
 }

@@ -16,12 +16,10 @@ export const UnitBanner = ({
   companionSrc,
 }: UnitBannerProps) => {
   return (
-    <div className="relative isolate flex min-h-40 w-full items-center justify-between overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-sky-800 via-sky-700 to-teal-600 p-6 pr-28 text-white shadow-[0_18px_45px_-30px_rgba(3,105,161,0.8)] sm:pr-40">
-      <div className="absolute -right-12 -top-16 h-48 w-48 rounded-full bg-cyan-200/15" />
+    <div className="aurora-panel flex min-h-40 w-full items-center justify-between rounded-[1.75rem] p-6 pr-28 shadow-glow sm:pr-40">
+      <div className="absolute -right-12 -top-16 -z-10 h-48 w-48 rounded-full bg-cyan-200/15" />
       <div className="relative z-10 max-w-md space-y-2">
-        <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-cyan-100">
-          Learning trail
-        </p>
+        <p className="eyebrow text-teal-100/90">Learning trail</p>
         <h3 className="text-2xl font-black tracking-tight">{title}</h3>
         <p className="text-sm font-medium text-sky-50 sm:text-base">
           {description}

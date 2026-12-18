@@ -26,7 +26,7 @@ export const SidebarItem = ({
   return (
     <Button
       variant={isActive ? "sidebarOutline" : "sidebar"}
-      className="h-[52px] justify-start"
+      className="h-[52px] justify-start rounded-2xl font-semibold"
       asChild
     >
       <Link href={href} prefetch>
