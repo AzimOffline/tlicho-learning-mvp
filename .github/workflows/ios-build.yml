@@ -125,12 +125,13 @@ jobs:
           from PIL import Image
           im = Image.open(sys.argv[1]).convert("L")
           w, h = im.size
-          px = list(im.resize((w // 8, h // 8)).getdata())
+          small = im.resize((w // 8, h // 8))
+          px = [small.getpixel((x, y)) for y in range(small.height) for x in range(small.width)]
           print(round(100 * sum(p > 200 for p in px) / len(px)))
           PY
           python3 -m pip install --quiet --break-system-packages pillow > /dev/null 2>&1 \
             || python3 -m pip install --quiet pillow > /dev/null 2>&1 || true
-          LIGHT=$(python3 "$RUNNER_TEMP/light.py" "$RUNNER_TEMP/launch.png" 2>&1 || true)
+          LIGHT=$(python3 "$RUNNER_TEMP/light.py" "$RUNNER_TEMP/launch.png" 2>/dev/null | tail -1 || true)
           note "Screenshot at 15s" "light pixels: ${LIGHT}% (splash is dark, app UI is light)"
 
           FAIL=0
